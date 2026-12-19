@@ -1,5 +1,11 @@
 *{box-sizing:border-box}body{margin:0;color:#192939;background:#f4f6f9;font:15px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.035em}
 :root{--muted:#657387;--line:#dee5ec;--main:#155e57;--accent:#087567}
+.brand-title{text-align:left;text-wrap:balance;word-break:keep-all;line-height:1.24}
+.brand .logo,.top .person .avatar{flex-shrink:0}
+@media(max-width:1030px){.top .wrap .nav{margin-left:0;gap:14px}.top .wrap .person{max-width:135px}.top .wrap .brand{font-size:18px}}
+@media(max-width:880px){.top .wrap .brand{flex:1;min-width:0;gap:7px}.top .wrap .nav{gap:10px}.top .wrap .nav button{white-space:nowrap;gap:4px}.top .wrap .person{max-width:115px;gap:5px}}
+@media(max-width:760px){.top .wrap .brand{flex:1 1 0}.top .wrap .nav{gap:4px}}
+@media(max-width:420px){.top .wrap .brand{font-size:16px}.top .wrap .person{max-width:104px}}
 .intro .book-open{color:#155e57;white-space:nowrap}
 #excel button{margin:0}#excel h2{margin:8px 0;font-size:22px}
 #excel input,#excel select{font:inherit;border:1px solid #bccbd2;border-radius:10px;padding:11px 14px;background:white;color:#192939;min-width:0;width:100%}

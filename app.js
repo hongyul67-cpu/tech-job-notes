@@ -1,5 +1,5 @@
 'use strict'
-const root=document.querySelector('#app'), pop=document.querySelector('#popup'), tool='기술직 합격노트'
+const root=document.querySelector('#app'), pop=document.querySelector('#popup'), tool=document.title
 const names={M:'기계',E:'전기',F:'시설',C:'공통'}, labels={M:'기어 · 재료 · 역학',E:'회로 · 전동기 · 제어',F:'물리 · 열 · 설비 점검'}
 const parts=['M','E','F'], tabs={home:'학습 홈',notes:'오답노트',chart:'학습 기록'}
 
@@ -84,7 +84,7 @@ function historyPage(){
 }
 function render(top=true){
  const n=active().length,d=p.draft,cur=tabs[page]?page:'home'
- root.innerHTML=`<header class="top"><div class="wrap">${btn('home',`<span class="logo">${ico('brand')}</span>${tool}`,'brand')}
+ root.innerHTML=`<header class="top"><div class="wrap">${btn('home',`<span class="logo">${ico('brand')}</span><span class="brand-title">${esc(tool)}</span>`,'brand')}
  <nav class="nav">${Object.entries(tabs).map(([id,t])=>btn(id,ico(id)+t+(id==='notes'?`<span class="pill ${n?'hot':''}">${n}</span>`:''),cur===id?'on':'')).join('')}</nav>
  ${btn('profile',`<span class="avatar">${ico('user')}</span><b>${esc(p.name)}</b>${ico('down')}`,'person','aria-label="학습자 변경"')}</div></header>
  <main class="wrap">${persistent?'':'<div class="bad">브라우저 저장 공간을 사용할 수 없습니다. 창을 닫기 전에 표로 저장하세요.</div>'}

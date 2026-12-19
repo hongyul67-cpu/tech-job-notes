@@ -12,7 +12,7 @@ for(const q of Object.values(bank)){
  assert(q.q&&q.e&&q.o.every(Boolean)&&new Set(q.o).size===4,q.id)
  assert(!q.fig||file("art.js").includes(q.fig+':'))
 }
-const page=file('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+file('style.css')+'</style>')
+const page=file('index.html').replace(/\?v=\d+(?=")/g,'').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+file('style.css')+'</style>')
 .replace(/<script src="([^"]+)"([^>]*)><\/script>/g,(_,src,attrs)=>{
  let js=file(src==='resource.js' && process.argv[2]==='--demo'?'preview/resource.js':src)
  if(src.endsWith('/collector.js')){
