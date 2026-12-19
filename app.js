@@ -1,6 +1,6 @@
 'use strict'
 const root=document.querySelector('#app'), pop=document.querySelector('#popup'), tool=document.title
-const names={M:'기계',E:'전기',F:'시설',C:'공통'}, labels={M:'기어 · 재료 · 역학',E:'회로 · 전동기 · 제어',F:'물리 · 열 · 설비 점검'}
+const names={M:'기계',E:'전기',F:'시설',C:'공통'}, labels={M:'가공 · 설계 · 역학',E:'회로 · 전동기 · 제어',F:'물리 · 수리학 · 공조'}
 const parts=['M','E','F'], tabs={home:'학습 홈',notes:'오답노트',chart:'학습 기록'}
 
 const $=s=>document.querySelector(s)
@@ -36,26 +36,36 @@ const track=n=>`<span class="track"><i style="width:${n}%"></i></span>`
 function home(){
  const f=p.field,s=stats(qids(f)),n=names[f]
  const step=(id,k,t,sub,col)=>btn(id,`<span class="symbol ${col}">${ico(k)}</span><span><b>${t}</b><small>${sub}</small></span>${ico('right')}`,'steps')
- return intro('경기기계공업고등학교　/　취업지원부','어떤 분야를 연습할까요?','공기업·공무원 기술직 기출과 응시 후기를 바탕으로 만든 연습문제입니다.',btn('excel',ico('book')+'채용 자료 엑셀 원본','plain book-open'))+
+ return intro('경기기계공업고등학교　/　취업지원부','어떤 분야를 연습할까요?','2022~2026년 기출과 응시 후기를 참고한 연습문제 '+Object.keys(bank).length+'문항입니다.',btn('excel',ico('book')+'채용 자료 엑셀 원본','plain book-open'))+
  `<div class="fields">${parts.map(x=>btn('field:'+x,`<span class="row"><span class="choice">${f===x?ico('check'):''}</span><small class="count">${qids(x).length}문항</small></span><strong>${names[x]}</strong><small>${labels[x]}</small>${artwork(x)}`,'field '+x,`aria-pressed="${x===f}"`)).join('')}</div>
- <div class="cols"><section class="panel"><div class="row between"><h2>${n} 학습</h2><span class="small">전공 24문항 · 공통 12문항</span></div>
+ <div class="cols"><section class="panel"><div class="row between"><h2>${n} 학습</h2><span class="small">전공 ${qids(f).length}문항 · 공통 ${qids("C").length}문항</span></div>
  ${step('learn','book','개념 배우기','핵심 공식과 풀이 예시, 출제 근거 보기','F')}
  ${step('practice','pen','단원 연습','8문항 · 한 문제씩 바로 채점하고 해설 보기','M')}
  ${step('exam','time','실전 모의시험','20문항 · 24분 · 제출 후 한꺼번에 채점','E')}</section>
  <section class="panel"><div class="row between"><h2>나의 학습 현황</h2><span class="tag">${n} 전공</span></div>
  <div class="row ringbox"><div class="meter" style="--arc:${s.progress*3.6}deg"><div><b>${s.progress}%</b><span class="small">진도율</span></div></div>
- <div class="stat"><span>풀어 본 문제</span><b>${s.solved} / 24</b><span>누적 정답률</span><b>${s.accuracy}</b><span>복습할 오답</span><b>${s.open}개</b></div></div>
+ <div class="stat"><span>풀어 본 문제</span><b>${s.solved} / ${qids(f).length}</b><span>누적 정답률</span><b>${s.accuracy}</b><span>복습할 오답</span><b>${s.open}개</b></div></div>
  ${btn(s.open?'focus:'+f:'quick',s.open?`${n} 오답 다시 풀기 ${ico('arrow')}`:`${n} 8문항 바로 풀기 ${ico('arrow')}`,'cta full')}
  <div class="line small">${s.solved?'전공 진도는 한 번 이상 답한 문제를 기준으로 계산해요.':'처음이라면 개념을 살펴본 뒤 연습을 시작하세요.'}</div></section></div>
  <aside class="panel row between actions" style="margin-top:20px"><div><h3>공통 직업기초능력</h3><p class="small">자료 해석 · 수리 · 문제 해결 · 정보 활용</p></div>${btn('common','공통 8문항 풀기 '+ico('arrow'))}</aside>`
 }
+const paperLink=([name,id])=>link('https://www.moducbt.com/exam/solution/'+id,name)
+function references(u){
+ if(!u.papers)return '<p class="small">참고　'+link(u.link,u.source)+'</p>'
+ const [name,url,tip]=accounts[u.review]
+ return '<p class="small">관련 기출　'+u.papers.map(paperLink).join(' · ')+'</p><p class="small">후기 참고　'+link(url,name)+'</p><p>'+tip+'</p>'
+}
 function study(learn){
  const f=p.field
- return intro(names[f]+' 분야',learn?'개념 배우기':'단원 연습',learn?'풀이 예시를 먼저 읽고 그림을 눌러 크게 보세요. 그림은 연습용 별도 사례입니다.':'8문항씩 풉니다. 고른 답은 바로 채점되며 바꿀 수 없습니다.',btn('home','← 뒤로'))+
- `<div class="grid">${topics.map((u,i)=>{if(u.field!==f&&u.field!=='C')return ''
+ const units=topics.filter(t=>t.field===f).concat(topics.filter(t=>t.field==='C'))
+ const controls='<div class="actions">'+btn('home','← 뒤로')+btn('new','추가 단원 8문항 섞어 풀기','cta')+'</div>'
+ return intro(names[f]+' 분야',learn?'개념 배우기':'단원 연습',learn?'풀이 예시와 관련 기출을 보고 그림을 눌러 크게 보세요.':'8문항씩 풉니다. 고른 답은 바로 채점되며 바꿀 수 없습니다.',controls)+
+ `<aside class="panel small" style="margin-bottom:16px">01~03은 기존 단원, 04~08은 추가 단원입니다. 혼합 연습에서는 덜 풀어 본 문제부터 나옵니다.${f==='F'?' 시설관리 물리와 시설직 수리학·시설운영은 기관별 시험 과목을 먼저 확인하세요.':''}</aside>
+ <div class="grid">${units.map((u,seq)=>{
+ const i=topics.indexOf(u)
  const s=stats(u.ids)
- return `<section class="panel ${learn?'lesson':''}"><div><div class="kicker">${u.field==='C'?'공통':names[f]+'　0'+(i%3+1)}　·　${s.solved}/${u.ids.length}문항 풀이</div><h2>${u.name}</h2>
- ${learn?`<p>${u.intro}</p><div class="formula">${u.formula}</div><p>${u.example}</p><p class="small">참고　${link(u.link,u.source)}</p>`:`<p>${u.source}</p><div style="margin:14px 0">${track(s.progress)}</div>`}
+ return `<section class="panel ${learn?'lesson':''}"><div><div class="kicker">${u.field==='C'?'공통':names[f]+'　'+String(seq+1).padStart(2,'0')+(u.papers?' · 추가':'')}　·　${s.solved}/${u.ids.length}문항 풀이</div><h2>${u.name}</h2>
+ ${learn?`<p>${u.intro}</p><div class="formula">${u.formula}</div><p>${u.example}</p>${references(u)}`:`<p>${u.papers?u.source+' · 관련 유형':u.source}</p><div style="margin:14px 0">${track(s.progress)}</div>`}
  <div class="actions">${btn(u.field==='C'?'common':'unit:'+i,'8문항 연습 '+ico('arrow'),'cta')}</div></div>${learn?figure(u.fig):''}</section>`}).join('')}</div>`
 }
 function shownNotes(){return notes().filter(n=>(filter==='all'||n.id[0]===filter)&&(status==='all'||(status==='done')===n.done))}
@@ -170,11 +180,15 @@ function details(r){
  return `<section class="line"><b>${i+1}. ${q.q}</b>${figure(q.fig)}<div class="${ok?'good':'bad'}">내 답　${esc(mine??'미응답')}</div><p>정답　${q.o[0]}<br>${q.e}</p>${btn('one:'+id,'다시 풀기','mini')}</section>`}).join(''))
 }
 function sources(){
- show('문항 출처와 학습 기준',`<p>경기기계공고의 2026년 채용 자료와 공개 기출, 공준모 후기를 바탕으로 새로 만든 84문항입니다. 문제 원문이나 복원본은 포함하지 않았습니다.</p>
+ show('문항 출처와 학습 기준',`<p>2022~2026년 채용 시험을 참고해 새로 쓴 ${Object.keys(bank).length}문항입니다. 문제 원문이나 복원본은 포함하지 않았습니다.</p>
+ <h3>지방직 고졸 경채</h3><p>2022~2025년은 모두CBT에 정리된 기출 유형을 참고했습니다.</p>
+ ${[22,23,24,25].map(y=>`<p>${Object.entries(pastPapers).filter(([k])=>k.endsWith(String(y))).map(([,a])=>paperLink(a)).join(' · ')}</p>`).join('')}
  <p>2026년 10월 31일 지방직 고졸 경채 기계일반·전기이론·전기기기·물리 과목의 일부 유형을 참고했습니다. 시설운영은 점검표를 읽는 직무 응용을 포함합니다.</p>
  ${link(topics[6].link,'공식 문제')}&emsp;${link(topics[6].link.replace('6025','6026'),'최종정답')}
- <p>공준모 후기는 응시자가 기억한 주제입니다. 기관별 실제 문항 수와 시간은 최신 공고를 확인하세요. 연습 8문항과 실전 24분은 수업용 설정입니다.</p>
- ${topics.filter(t=>!t.link.includes('gosi.kr')).map(t=>`<p>${link(t.link,t.source)}</p>`).join('')}<p>외부 링크는 인터넷 연결이 필요하며 일부 카페 글은 로그인이 필요합니다.</p>`)
+ <h3>응시 후기와 준비 방법</h3><p>후기는 학습 참고용입니다. 고졸 외 전형과 면접 사례도 포함하며 실제 출제 여부나 빈도를 보장하지 않습니다. 기관별 실제 문항 수와 시간은 최신 공고를 확인하세요. 연습 8문항과 실전 24분은 수업용 설정입니다.</p>
+ ${Object.values(accounts).sort((a,b)=>a[0].localeCompare(b[0],'ko')).map(([name,url,tip])=>`<p>${link(url,name)}<br>${tip}</p>`).join('')}
+ <h3>기존 단원 참고 자료</h3>
+ ${topics.filter(t=>t.link&&!t.link.includes('gosi.kr')).map(t=>`<p>${link(t.link,t.source)}</p>`).join('')}<p>외부 링크는 인터넷 연결이 필요하며 일부 카페 글은 로그인이 필요합니다.</p>`)
 }
 function go(action){
  const [a,v]=action.split(':'),f=p.field
@@ -189,6 +203,7 @@ function go(action){
  case 'remove':return confirmBox('현재 학습자 기록을 삭제할까요?',`${esc(p.name)}의 모든 풀이와 오답 메모가 삭제됩니다. 다른 학습자의 기록은 유지됩니다.`,'removed','삭제')
  case 'removed':db.profiles.splice(db.active,1);if(!db.profiles.length)db.profiles.push(empty('학생 1'));return switchTo(0)
  case 'sources':return sources()
+ case 'new':return start('practice',pick(topics.filter(u=>u.field===f&&u.papers).flatMap(u=>u.ids),8),names[f]+' · 추가 단원 혼합 연습')
  case 'quick':return start('practice',pick(qids(f),8),names[f]+' · 혼합 연습')
  case 'unit':return start('practice',shuffle(topics[+v].ids),names[f]+' · '+topics[+v].name)
  case 'common':return start('common',pick(qids('C'),8),'공통 · 직업기초 연습')
