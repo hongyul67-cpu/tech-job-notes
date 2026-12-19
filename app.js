@@ -36,7 +36,7 @@ const track=n=>`<span class="track"><i style="width:${n}%"></i></span>`
 function home(){
  const f=p.field,s=stats(qids(f)),n=names[f]
  const step=(id,k,t,sub,col)=>btn(id,`<span class="symbol ${col}">${ico(k)}</span><span><b>${t}</b><small>${sub}</small></span>${ico('right')}`,'steps')
- return intro('경기기계공업고등학교　/　취업지원부','어떤 분야를 연습할까요?','2022~2026년 기출과 응시 후기를 참고한 연습문제 '+Object.keys(bank).length+'문항입니다.',btn('excel',ico('book')+'채용 자료 엑셀 원본','plain book-open'))+
+ return intro('경기기계공업고등학교　/　취업지원부','어떤 분야를 연습할까요?','2022~2026년 기출·후기 기반 연습과 NCS 문제은행을 합쳐 총 '+Object.keys(bank).length+'문항입니다.','<div class="actions ncs-entry">'+btn('ncs','공통 NCS '+qids('C').length+'문항 '+ico('arrow'),'cta')+btn('excel',ico('book')+'채용 자료 엑셀 원본','plain book-open')+'</div>')+
  `<div class="fields">${parts.map(x=>btn('field:'+x,`<span class="row"><span class="choice">${f===x?ico('check'):''}</span><small class="count">${qids(x).length}문항</small></span><strong>${names[x]}</strong><small>${labels[x]}</small>${artwork(x)}`,'field '+x,`aria-pressed="${x===f}"`)).join('')}</div>
  <div class="cols"><section class="panel"><div class="row between"><h2>${n} 학습</h2><span class="small">전공 ${qids(f).length}문항 · 공통 ${qids("C").length}문항</span></div>
  ${step('learn','book','개념 배우기','핵심 공식과 풀이 예시, 출제 근거 보기','F')}
@@ -47,7 +47,8 @@ function home(){
  <div class="stat"><span>풀어 본 문제</span><b>${s.solved} / ${qids(f).length}</b><span>누적 정답률</span><b>${s.accuracy}</b><span>복습할 오답</span><b>${s.open}개</b></div></div>
  ${btn(s.open?'focus:'+f:'quick',s.open?`${n} 오답 다시 풀기 ${ico('arrow')}`:`${n} 8문항 바로 풀기 ${ico('arrow')}`,'cta full')}
  <div class="line small">${s.solved?'전공 진도는 한 번 이상 답한 문제를 기준으로 계산해요.':'처음이라면 개념을 살펴본 뒤 연습을 시작하세요.'}</div></section></div>
- <aside class="panel row between actions" style="margin-top:20px"><div><h3>공통 직업기초능력</h3><p class="small">자료 해석 · 수리 · 문제 해결 · 정보 활용</p></div>${btn('common','공통 8문항 풀기 '+ico('arrow'))}</aside>`
+ ${ncsHome()}`
+
 }
 const paperLink=([name,id])=>link('https://www.moducbt.com/exam/solution/'+id,name)
 function references(u){
@@ -57,7 +58,7 @@ function references(u){
 }
 function study(learn){
  const f=p.field
- const units=topics.filter(t=>t.field===f).concat(topics.filter(t=>t.field==='C'))
+ const units=topics.filter(t=>t.field===f).concat(ncsOriginal)
  const controls='<div class="actions">'+btn('home','← 뒤로')+btn('new','추가 단원 8문항 섞어 풀기','cta')+'</div>'
  return intro(names[f]+' 분야',learn?'개념 배우기':'단원 연습',learn?'풀이 예시와 관련 기출을 보고 그림을 눌러 크게 보세요.':'8문항씩 풉니다. 고른 답은 바로 채점되며 바꿀 수 없습니다.',controls)+
  `<aside class="panel small" style="margin-bottom:16px">01~03은 기존 단원, 04~08은 추가 단원입니다. 혼합 연습에서는 덜 풀어 본 문제부터 나옵니다.${f==='F'?' 시설관리 물리와 시설직 수리학·시설운영은 기관별 시험 과목을 먼저 확인하세요.':''}</aside>
@@ -66,16 +67,16 @@ function study(learn){
  const s=stats(u.ids)
  return `<section class="panel ${learn?'lesson':''}"><div><div class="kicker">${u.field==='C'?'공통':names[f]+'　'+String(seq+1).padStart(2,'0')+(u.papers?' · 추가':'')}　·　${s.solved}/${u.ids.length}문항 풀이</div><h2>${u.name}</h2>
  ${learn?`<p>${u.intro}</p><div class="formula">${u.formula}</div><p>${u.example}</p>${references(u)}`:`<p>${u.papers?u.source+' · 관련 유형':u.source}</p><div style="margin:14px 0">${track(s.progress)}</div>`}
- <div class="actions">${btn(u.field==='C'?'common':'unit:'+i,'8문항 연습 '+ico('arrow'),'cta')}</div></div>${learn?figure(u.fig):''}</section>`}).join('')}</div>`
+ <div class="actions">${btn(u.field==='C'?'ncs':'unit:'+i,(u.field==='C'?'공통 문제은행 열기 ':'8문항 연습 ')+ico('arrow'),'cta')}</div></div>${learn?figure(u.fig):''}</section>`}).join('')}</div>`
 }
 function shownNotes(){return notes().filter(n=>(filter==='all'||n.id[0]===filter)&&(status==='all'||(status==='done')===n.done))}
 const reasons=['이유 선택','개념을 몰랐음','공식·단위 혼동','계산 실수','조건을 놓침','시간 부족','추측해서 고름','기타']
 function card(n){
  const q=bank[n.id],u=subject(n.id)
  return `<article class="panel mistake" data-id="${n.id}"><div class="row between actions"><span class="tag">${names[n.id[0]]}　·　${u.name}　·　${n.id}</span><span class="pill ${n.done?'':'hot'}">${n.done?'복습 완료':'복습 필요'} · ${n.count}회 오답</span></div>
- <h3>${n.no}번. ${q.q}</h3>${figure(q.fig)}
- <div class="qa"><div class="bad">마지막 오답<b>${n.mine??'미응답'}</b></div><div class="good">정답<b>${q.o[0]}</b></div></div>
- <p><strong>풀이　</strong>${q.e}</p><div class="formline"><label>틀린 이유<select class="reason" data-edit="reason" aria-label="${n.id} 틀린 이유">${reasons.map(x=>`<option ${x===n.reason?'selected':''}>${x}</option>`).join('')}</select></label>
+ <h3>${n.no}번. ${esc(q.q)}</h3>${contextHTML(q)}${figure(q.fig)}
+ <div class="qa"><div class="bad">마지막 오답<b>${esc(n.mine??'미응답')}</b></div><div class="good">정답<b>${esc(q.o[0])}</b></div></div>
+ <p><strong>풀이　</strong>${esc(q.e)}</p><div class="formline"><label>틀린 이유<select class="reason" data-edit="reason" aria-label="${n.id} 틀린 이유">${reasons.map(x=>`<option ${x===n.reason?'selected':''}>${x}</option>`).join('')}</select></label>
  <label>다음에 기억할 점<textarea data-edit="memo" aria-label="${n.id} 오답 메모" maxlength="1200" placeholder="헷갈린 개념이나 다시 풀 때 쓸 식을 적어 보세요.">${esc(n.memo)}</textarea></label></div>
  <div class="printed">틀린 이유　${esc(n.reason)}　/　${esc(n.memo)}</div>
  <div class="actions between noPrint"><span class="small">${date(n.at)} 오답　·　${n.done?date(n.doneAt)+' 해결':'메모 자동 저장'}</span>${btn('one:'+n.id,'이 문제 다시 풀기 '+ico('arrow'),'mini')}</div></article>`
@@ -99,7 +100,7 @@ function render(top=true){
  ${btn('profile',`<span class="avatar">${ico('user')}</span><b>${esc(p.name)}</b>${ico('down')}`,'person','aria-label="학습자 변경"')}</div></header>
  <main class="wrap">${persistent?'':'<div class="bad">브라우저 저장 공간을 사용할 수 없습니다. 창을 닫기 전에 표로 저장하세요.</div>'}
  ${d?`<aside class="note"><b>${d.title}　·　${d.answers.filter(x=>x!=null).length}/${d.ids.length} 답변 ${d.endAt?'· 시험 시간은 계속 흐릅니다.':''}</b><div class="actions">${btn('discard','중단한 회차 지우기','small')}${btn('resume','이어서 풀기','cta')}</div></aside>`:''}
- ${page==='home'?home():page==='notes'?notebook():page==='chart'?historyPage():study(page==='learn')}
+ ${page==='home'?home():page==='ncs'?ncsPage():page==='notes'?notebook():page==='chart'?historyPage():study(page==='learn')}
  <footer class="foot"><span>경기기계공업고등학교　·　이 브라우저에 학습 기록 저장</span><div class="row">${btn('sources','문항 출처','')}${btn('profile','학습자 관리','')}</div></footer></main>`
  if(top)window.scrollTo(0,0)
 }
@@ -122,7 +123,7 @@ function pick(ids,n){
 function start(kind,ids,title){
  if(p.draft)return show('이어 풀던 문제가 있어요',`<p>${p.draft.title} 회차를 먼저 마무리하거나 지운 뒤 새로 시작하세요.</p>${btn('resume','이어서 풀기','cta full')}${btn('discard','중단한 회차 지우기','plain full')}`)
  const now=Date.now()
- p.draft={ids,kind,title,startAt:now,endAt:kind==='exam'?now+24*60000:0,i:0,answers:ids.map(()=>null),order:ids.map(()=>shuffle([0,1,2,3]))}
+ p.draft={ids,kind,title,startAt:now,endAt:kind==='exam'?now+24*60000:0,i:0,answers:ids.map(()=>null),order:ids.map(id=>optionOrder(bank[id]))}
  save();run()
 }
 function run(){
@@ -130,7 +131,7 @@ function run(){
  if(!d)return
  const items=d.ids.map((id,i)=>{
   const q=bank[id],order=d.order[i]
-  return {q:q.q+figure(q.fig),o:order.map(k=>q.o[k]),a:order.indexOf(0),e:q.e,subject:subject(id).name}
+  return {q:esc(q.q)+contextHTML(q)+figure(q.fig),o:order.map(k=>esc(q.o[k])),a:order.indexOf(0),e:esc(q.e),subject:subject(id).name}
  })
  const live=d.kind==='exam'
  root.inert=true
@@ -144,7 +145,7 @@ function run(){
   const now=Date.now(),wrong=[],missed=[],ans=[]
   let fixed=0
   d.ids.forEach((id,i)=>{
-   const q=bank[id],a=r.answers[i],hit=a===items[i].a,mine=a==null?null:items[i].o[a],old=p.notes[id]
+   const q=bank[id],a=r.answers[i],hit=a===items[i].a,mine=a==null?null:q.o[d.order[i][a]],old=p.notes[id]
    ans.push(mine)
    const c=p.counts[id]??={n:0,ok:0,tries:0};c.n++
    if(a!=null)c.tries++
@@ -168,7 +169,7 @@ function run(){
  }})
 }
 function exportData(){
- const table=page==='notes'?[['분야','주제','문제 코드','최근 번호','문제','내가 고른 오답','정답','해설','이유','메모','오답 횟수','최근 오답','복습 상태'],...shownNotes().map(n=>[names[n.id[0]],subject(n.id).name,n.id,n.no,bank[n.id].q,n.mine??'미응답',bank[n.id].o[0],bank[n.id].e,n.reason,n.memo,n.count,new Date(n.at).toLocaleString('ko-KR'),n.done?'완료':'필요'])]:
+ const table=page==='notes'?[['분야','주제','문제 코드','최근 번호','문제','내가 고른 오답','정답','해설','이유','메모','오답 횟수','최근 오답','복습 상태'],...shownNotes().map(n=>[names[n.id[0]],subject(n.id).name,n.id,n.no,contextText(bank[n.id]),n.mine??'미응답',bank[n.id].o[0],bank[n.id].e,n.reason,n.memo,n.count,new Date(n.at).toLocaleString('ko-KR'),n.done?'완료':'필요'])]:
  [['학습일','활동','문항 수','정답 수','점수','소요 시간(초)','문항당 시간(초)','틀린 문제 코드'],...p.scores.map(r=>[new Date(r.at).toLocaleString('ko-KR'),r.title,r.ids.length,r.correct,r.score,r.sec,Math.round(r.sec/r.ids.length),r.ids.filter((id,i)=>bank[id].o[0]!==r.answers[i]).join(' ')])]
  const quote=x=>{let v=String(x);return '"'+(/^\s*[=+\-@]/.test(v)?"'":'')+v.replaceAll('"','""')+'"'}
  const url=URL.createObjectURL(new Blob(['\ufeff'+table.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'}))
@@ -177,10 +178,10 @@ function exportData(){
 function details(r){
  show(r.title,`<p>${date(r.at)} · ${r.score}점 · ${duration(r.sec)}</p>`+r.ids.map((id,i)=>{
  const q=bank[id],mine=r.answers[i],ok=mine===q.o[0]
- return `<section class="line"><b>${i+1}. ${q.q}</b>${figure(q.fig)}<div class="${ok?'good':'bad'}">내 답　${esc(mine??'미응답')}</div><p>정답　${q.o[0]}<br>${q.e}</p>${btn('one:'+id,'다시 풀기','mini')}</section>`}).join(''))
+ return `<section class="line"><b>${i+1}. ${esc(q.q)}</b>${contextHTML(q)}${figure(q.fig)}<div class="${ok?'good':'bad'}">내 답　${esc(mine??'미응답')}</div><p>정답　${esc(q.o[0])}<br>${esc(q.e)}</p>${btn('one:'+id,'다시 풀기','mini')}</section>`}).join(''))
 }
 function sources(){
- show('문항 출처와 학습 기준',`<p>2022~2026년 채용 시험을 참고해 새로 쓴 ${Object.keys(bank).length}문항입니다. 문제 원문이나 복원본은 포함하지 않았습니다.</p>
+ show('문항 출처와 학습 기준',`<p>총 ${Object.keys(bank).length}문항입니다. 2022~2026년 기출과 후기를 참고한 전공 192문항과 기술직 기본 12문항에 학교 NCS 문제은행의 공개 자작 ${ncsIds.length}문항을 연결했습니다.</p><p>${link(ncsSite,'NCS 문제은행 원본')} · 교재 문항은 원래 도구에서 주간 코드로 열 수 있습니다.</p>
  <h3>지방직 고졸 경채</h3><p>2022~2025년은 모두CBT에 정리된 기출 유형을 참고했습니다.</p>
  ${[22,23,24,25].map(y=>`<p>${Object.entries(pastPapers).filter(([k])=>k.endsWith(String(y))).map(([,a])=>paperLink(a)).join(' · ')}</p>`).join('')}
  <p>2026년 10월 31일 지방직 고졸 경채 기계일반·전기이론·전기기기·물리 과목의 일부 유형을 참고했습니다. 시설운영은 점검표를 읽는 직무 응용을 포함합니다.</p>
@@ -194,7 +195,7 @@ function go(action){
  const [a,v]=action.split(':'),f=p.field
  if(a==='close'){pop.close();return}
  if(pop.open)pop.close()
- if(p.draft?.kind==='exam'&&['learn','notes','chart','sources','practice'].includes(a))return show('실전 모의시험 진행 중',`<p>시험을 마치면 해설과 오답을 확인할 수 있어요.</p>${btn('resume','시험 이어서 풀기','cta full')}`)
+ if(p.draft?.kind==='exam'&&['learn','notes','chart','sources','practice','ncs','ncsRun','common','ncsLevel','ncsSize','ncsFresh'].includes(a))return show('실전 모의시험 진행 중',`<p>시험을 마치면 해설과 오답을 확인할 수 있어요.</p>${btn('resume','시험 이어서 풀기','cta full')}`)
  switch(a){
   case 'excel':return openWorkbook()
  case 'field':p.field=v;save();return render(false)
@@ -206,6 +207,11 @@ function go(action){
  case 'new':return start('practice',pick(topics.filter(u=>u.field===f&&u.papers).flatMap(u=>u.ids),8),names[f]+' · 추가 단원 혼합 연습')
  case 'quick':return start('practice',pick(qids(f),8),names[f]+' · 혼합 연습')
  case 'unit':return start('practice',shuffle(topics[+v].ids),names[f]+' · '+topics[+v].name)
+ case 'ncs':ncsLevel='all';ncsAmount=8;ncsFresh=false;page='ncs';return render()
+ case 'ncsLevel':ncsLevel=v;return render(false)
+ case 'ncsSize':ncsAmount=Number(v);return render(false)
+ case 'ncsFresh':ncsFresh=v==='fresh';return render(false)
+ case 'ncsRun':return ncsRun(v)
  case 'common':return start('common',pick(qids('C'),8),'공통 · 직업기초 연습')
  case 'exam':return confirmBox(`${names[f]} 실전 모의시험`,'전공 16문항과 공통 4문항을 24분 안에 풉니다. 제출 전까지 답을 바꿀 수 있고, 시간이 끝나면 자동으로 채점합니다.','begin','시험 시작')
  case 'begin':return start('exam',shuffle([...pick(qids(f),16),...pick(qids('C'),4)]),names[f]+' · 실전 모의시험')

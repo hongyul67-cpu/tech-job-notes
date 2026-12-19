@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const file=p=>read(p,'utf8')
 const original=runInNewContext(file('bank.js')+'\n;bank')
-const {bank,topics,accounts}=runInNewContext(file('bank.js')+'\n'+file('more.js')+'\n;({bank,topics,accounts})')
+const subjects=file('bank.js')+'\n'+file('more.js')
+const {bank,topics,accounts}=runInNewContext(subjects+'\n;({bank,topics,accounts})')
 for(const [id,item] of Object.entries(original))assert.equal(JSON.stringify(item),JSON.stringify(bank[id]),id)
 assert.equal(topics.length,25)
 assert.equal(Object.keys(bank).length,204)
@@ -21,6 +22,22 @@ for(const q of Object.values(bank)){
  assert(q.q&&q.e&&q.o.every(Boolean)&&new Set(q.o).size===4,q.id)
  assert(!q.fig||file("art.js").includes(q.fig+':'))
 }
+const full=runInNewContext([subjects,file('ncs-linked.js'),file('ncs.js'),'\n;({bank,topics,ncsLinked,ncsGroups,ncsIds})'].join('\n'))
+assert.equal(full.ncsGroups.length,10)
+assert.equal(full.ncsIds.length,full.ncsLinked.items.length)
+assert.equal(new Set(full.ncsIds).size,full.ncsIds.length)
+assert.equal(Object.keys(full.bank).length,204+full.ncsIds.length)
+for(const [id,item] of Object.entries(bank))assert.equal(JSON.stringify(item),JSON.stringify(full.bank[id]),id)
+for(const raw of full.ncsLinked.items){
+ const q=full.bank[raw.id]
+ assert.equal(q.o[0],raw.opts[raw.answer],q.id)
+ assert.equal(q.e,raw.why)
+ assert.equal(JSON.stringify(q.originalOrder.map(i=>q.o[i])),JSON.stringify(raw.opts))
+ assert.equal(full.topics[q.unit].code,raw.area)
+ assert([4,5].includes(q.o.length)&&q.o.length===new Set(q.o).size,q.id)
+ assert.equal(q.cond,raw.cond)
+ assert.equal(JSON.stringify(q.table),JSON.stringify(raw.table))
+}
 const page=file('index.html').replace(/\?v=\d+(?=")/g,'').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+file('style.css')+'</style>')
 .replace(/<script src="([^"]+)"([^>]*)><\/script>/g,(_,src,attrs)=>{
  let js=file(src==='resource.js' && process.argv[2]==='--demo'?'preview/resource.js':src)
@@ -34,4 +51,4 @@ assert(!/^<script src=/m.test(page))
 mkdirSync('preview',{recursive:true})
 write(process.argv[2]==='--demo'?'preview/demo.html':'preview/index.html',page)
 if(process.argv[2] && process.argv[2]!=='--demo')write(process.argv[2],page,{flag:'wx'})
-console.log('Verified '+Object.keys(bank).length+' unique items and '+topics.length+' topics. Bytes: '+Buffer.byteLength(page))
+console.log('Verified '+Object.keys(full.bank).length+' items and '+full.topics.length+' topics. Bytes: '+Buffer.byteLength(page))

@@ -1,5 +1,30 @@
 *{box-sizing:border-box}body{margin:0;color:#192939;background:#f4f6f9;font:15px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.035em}
 :root{--muted:#657387;--line:#dee5ec;--main:#155e57;--accent:#087567}
+.intro .ncs-entry{justify-content:flex-end;flex-shrink:0}
+.ncs-home{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-top:20px}
+.ncs-home h2{margin:5px 0}
+.ncs-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0 24px}
+.ncs-first{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ncs-group.panel{display:flex;flex-direction:column;gap:9px;padding:18px}
+.ncs-group h3,.ncs-group p{margin:0}
+.ncs-list .ncs-group .track{margin-top:auto}
+.ncs-list .ncs-group .mini{background:#e4f5f0;color:#116458;padding:9px 12px;min-height:40px}
+.ncs-list .ncs-group .mini:enabled:hover{background:var(--main);color:white}
+.ncs-list .ncs-group .mini:disabled{cursor:default;color:#667185;background:#edf1f5}
+.ncs-first article:first-child{border-color:#80b7ac;background:#f3fcf9}
+.ncs-picks{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:16px 0}
+.ncs-picks .tabs{margin:0}
+.ncs-other p{margin:8px 0 14px}
+.ncs-other .actions{gap:10px 22px}
+.ncs-passage{white-space:pre-wrap;border-left:4px solid #2d8778;padding:13px 15px;background:#f0f7f6;color:#21374a;font-weight:500;font-size:1rem;line-height:1.75;margin:14px 0;overflow-wrap:anywhere}
+.ncs-scroll{max-width:100%;overflow-x:auto;margin:14px 0}
+.ncs-grid{border-collapse:collapse;min-width:min(100%,390px);font-size:1rem;font-weight:500;text-align:center;line-height:1.5}
+.ncs-grid td,.ncs-grid th{padding:8px 12px;border:1px solid #a5bab6;white-space:pre-line}
+.ncs-grid th{color:#123e39;background:#e4f3f0}
+@media(max-width:1050px){.intro .ncs-entry{flex-shrink:1;justify-content:flex-start}.ncs-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.ncs-home .actions,.intro .ncs-entry{width:100%}.ncs-home .actions button,.intro .ncs-entry button{font-size:14px;flex-grow:1;padding:10px}.ncs-options .tabs button{font-size:13px;padding:8px 10px}}
+@media(max-width:585px){.ncs-list{grid-template-columns:1fr;gap:10px}.ncs-group.panel{padding:15px}.ncs-passage,.ncs-grid{font-size:14px}.ncs-grid td,.ncs-grid th{padding:6px 9px}}
+@media print{.ncs-scroll{overflow:visible}.ncs-grid{min-width:0;width:100%;font-size:10pt}}
 .brand-title{text-align:left;text-wrap:balance;word-break:keep-all;line-height:1.24}
 .brand .logo,.top .person .avatar{flex-shrink:0}
 @media(max-width:1030px){.top .wrap .nav{margin-left:0;gap:14px}.top .wrap .person{max-width:135px}.top .wrap .brand{font-size:18px}}
