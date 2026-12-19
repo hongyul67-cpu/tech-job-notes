@@ -1,5 +1,20 @@
 *{box-sizing:border-box}body{margin:0;color:#192939;background:#f4f6f9;font:15px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.035em}
 :root{--muted:#657387;--line:#dee5ec;--main:#155e57;--accent:#087567}
+.intro .book-open{color:#155e57;white-space:nowrap}
+#excel button{margin:0}#excel h2{margin:8px 0;font-size:22px}
+#excel input,#excel select{font:inherit;border:1px solid #bccbd2;border-radius:10px;padding:11px 14px;background:white;color:#192939;min-width:0;width:100%}
+#excel #bookCode{margin-top:8px}#excel .bookError{min-height:31px;color:#ab3423;font-size:14px;padding:4px 0}
+#excel.reading{max-width:1240px;padding:22px;max-height:94dvh}
+#excel .bookTools{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}#excel .bookTools>*{flex:1 1 210px}
+#excel .caution{background:#fff5db;color:#795018;padding:9px 12px;margin-top:10px;border-radius:9px}
+#excel p.small{margin:6px 0 12px}#excel .sheetScroll{max-height:48dvh;overflow:auto;border:1px solid var(--line);border-radius:9px;margin:10px 0}
+#excel table{border-spacing:0;border-collapse:separate;width:100%;text-align:left;table-layout:fixed;font-size:14px;white-space:pre-line}
+#excel th,#excel td{padding:10px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
+#excel td:first-child{font-weight:700;color:var(--main)}#excel tbody tr:nth-child(even){background:#f5f8fa}
+#excel th{position:sticky;top:0;background:#174d4a;color:white;z-index:1}
+#excel td.annotation{background:#edf6f4;font-weight:500}
+#excel a{color:#075b9d;text-decoration:underline}
+@media(max-width:600px){#excel.reading{padding:14px}#excel h2{font-size:19px}#excel .sheetScroll{max-height:43dvh}#excel .bookTools{gap:5px}#excel .bookTools>*{flex-basis:100%}}
 button,input,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
 button{border:0;background:none;cursor:pointer;padding:0}button:disabled{cursor:default;opacity:.55}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #4397ff;outline-offset:3px}

@@ -36,7 +36,7 @@ const track=n=>`<span class="track"><i style="width:${n}%"></i></span>`
 function home(){
  const f=p.field,s=stats(qids(f)),n=names[f]
  const step=(id,k,t,sub,col)=>btn(id,`<span class="symbol ${col}">${ico(k)}</span><span><b>${t}</b><small>${sub}</small></span>${ico('right')}`,'steps')
- return intro('경기기계공업고등학교　/　취업지원부','어떤 분야를 연습할까요?','공기업·공무원 기술직 기출과 응시 후기를 바탕으로 만든 연습문제입니다.')+
+ return intro('경기기계공업고등학교　/　취업지원부','어떤 분야를 연습할까요?','공기업·공무원 기술직 기출과 응시 후기를 바탕으로 만든 연습문제입니다.',btn('excel',ico('book')+'채용 자료 엑셀 원본','plain book-open'))+
  `<div class="fields">${parts.map(x=>btn('field:'+x,`<span class="row"><span class="choice">${f===x?ico('check'):''}</span><small class="count">${qids(x).length}문항</small></span><strong>${names[x]}</strong><small>${labels[x]}</small>${artwork(x)}`,'field '+x,`aria-pressed="${x===f}"`)).join('')}</div>
  <div class="cols"><section class="panel"><div class="row between"><h2>${n} 학습</h2><span class="small">전공 24문항 · 공통 12문항</span></div>
  ${step('learn','book','개념 배우기','핵심 공식과 풀이 예시, 출제 근거 보기','F')}
@@ -182,6 +182,7 @@ function go(action){
  if(pop.open)pop.close()
  if(p.draft?.kind==='exam'&&['learn','notes','chart','sources','practice'].includes(a))return show('실전 모의시험 진행 중',`<p>시험을 마치면 해설과 오답을 확인할 수 있어요.</p>${btn('resume','시험 이어서 풀기','cta full')}`)
  switch(a){
+  case 'excel':return openWorkbook()
  case 'field':p.field=v;save();return render(false)
  case 'profile':return profile()
  case 'switch':return switchTo(+v)
