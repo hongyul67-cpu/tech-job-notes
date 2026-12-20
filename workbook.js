@@ -1,13 +1,14 @@
 'use strict'
 function openWorkbook(target){
  const box=$('#excel')
+ const fullAccess=typeof jobWorkbook!=='undefined'&&!!jobWorkbook.master&&!!jobWorkbook.teachers?.length
  if(p.draft?.kind==='exam')return show('모의시험 진행 중','<p>시험을 제출한 뒤 채용 자료를 열 수 있어요.</p>'+btn('resume','시험 이어서 풀기','cta full'))
  const closeButton='<button class="plain exitBook" type="button">닫기</button>'
  box.innerHTML=`<div class="row between"><b class="kicker">경기기계공고 · 취업지원부</b>${closeButton}</div>
  <h2 id="bookTitle">채용 자료 엑셀 원본</h2>
  <p>2026년 채용 일정, 응시 후기와 기출 분석, 준비 기록 등 15개 시트를 열람하거나 내려받을 수 있어요.</p>
- <form><label for="bookCode"><b>학생 주간 코드 · 학기 교사용 코드 · 마스터 코드</b></label>
- <input id="bookCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코드 또는 마스터 암호 입력" required>
+ <form><label for="bookCode"><b>${fullAccess?'학생 주간 코드 · 학기 교사용 코드 · 마스터 코드':'이번 주 학생 코드 8자리'}</b></label>
+ <input id="bookCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${fullAccess?'코드 또는 마스터 암호 입력':'학생 주간 코드 입력'}"  required>
  <div class="bookError" role="alert"></div><button class="cta full">자료 열기</button></form>
  <p class="small">문제풀이는 코드 없이 이용할 수 있어요. 자료 창을 닫으면 다시 잠깁니다.</p>`
  const close=()=>box.close()
