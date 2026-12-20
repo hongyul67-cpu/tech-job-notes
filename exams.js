@@ -34,7 +34,7 @@ const examCatalog=[
   note:'NCS만 평가합니다. 11월과 달리 자원관리·조직이해를 포함합니다.'}
 ]
 const shortExam={id:'short',name:'수업용 미니 시험',times:[slot(24,{m:16,n:4})],note:'기존 수업용 분량으로 빠르게 연습합니다.'}
-const paperNames={n:'NCS',m:'전공',w:'직무',a:'AI',h:'한국사'}
+const paperNames={n:'NCS',m:'전공',w:'직무',a:'AI',h:'한국사',j:'직무 상황',g:'공조냉동·가스',o:'한국석유공사법',r:'철도법령',k:'발전 상식'}
 const slotCount=s=>Object.values(s.parts).reduce((a,b)=>a+b,0)
 const slotTitle=s=>Object.entries(s.parts).map(([k,v])=>(paperNames[k]||civilSubjects[k])+' '+v+'문항').join(' + ')
 const planTotal=x=>x.times.reduce((n,s)=>n+slotCount(s),0)
@@ -58,7 +58,10 @@ function examDraw(x,f){
  }
  function sample(type,count){
   if(x.civil)return take(civilPools[type],count)
+  const pool=specialPool(type,x,f)
+  if(pool)return take(pool,count)
   if(type==='n'){
+   if(x.quota)return areasFor(x,f).flatMap((g,i)=>take(g.ids,x.quota[i]))
    const safe=x.id==='lh'?take(safetySet,4):[]
    const groups=shuffle(areasFor(x,f)),n=count-safe.length
    const ids=groups.flatMap((g,i)=>i<n?take(g.ids,Math.floor(n/groups.length)+(i<n%groups.length?1:0)):[])
@@ -68,6 +71,13 @@ function examDraw(x,f){
   if(type==='m'&&f==='E'&&['sisul','kesco'].includes(x.id)){
    const core=qids(f).filter(id=>!['전자와 제어','반도체와 신호 변환'].includes(subject(id).name))
    return shuffle([...take(core,core.length),...take(qids(f),count-core.length)])
+  }
+  if(type==='m'&&x.focus){
+   // 단원별로 고르게 뽑되 직무에 맞는 세 단원을 우선한다.
+   const units=companyLessons(x,f).filter(r=>r.topic)
+   const main=units.slice(0,3).flatMap(r=>r.ids)
+   const favored=Math.min(Math.ceil(count/2),main.length)
+   return shuffle([...take(main,favored),...take(qids(f),count-favored)])
   }
   return take(type==='h'?historySet:type==='a'?aiSet:qids(f),count)
  }
@@ -79,14 +89,15 @@ function timetable(x){
 }
 function examPage(){
  const f=p.field,list=catalogFor(f)
- return intro('2026년 채용 공고 기준','공기업별 실전 모의시험','직렬을 고른 뒤 지원하려는 기관의 시험 구성을 확인하세요.',btn('home','← 학습 홈'))+
+ return intro('2026년 공고와 응시 후기','공기업별 실전 모의시험','기관 이름을 누르면 회사별 공부로 연결됩니다. 시험 안내에서 문항 수와 시간의 근거를 확인하세요.',btn('home','← 학습 홈'))+
  `<div class="actions between"><div class="tabs">${parts.map(k=>btn('field:'+k,names[k]+' · '+catalogFor(k).length+'개',k===f?'on':'',`aria-pressed="${k===f}"`)).join('')}</div>
  <div class="actions">${btn('civil','공무원 고졸 경채')}${btn('choose:short','수업용 20문항 · 24분')}${btn('custom','직접 설정')}</div></div>
  <div class="exam-list">${list.map(x=>`<article class="panel exam-panel">
  <div class="row between"><span class="kicker">${x.track}</span><span class="tag">${x.times.length===2?'교시별':Object.keys(x.times[0].parts).length>1?'통합':'단일'}</span></div>
  <h2>${btn('company:'+x.id,x.name+' '+ico('right'),'co-name',`aria-label="${x.name} ${x.track} 회사별 공부"`)}</h2>${timetable(x)}
+ ${x.basis?'<small class="exam-basis">'+x.basis+'</small>':''}
  <div class="actions between"><b>총 ${planTotal(x)}문항 · ${planMinutes(x)}분</b>${btn('choose:'+x.id,'시험 안내 '+ico('right'),'cta',`aria-label="${x.name} ${x.track} 시험 안내"`)}</div></article>`).join('')}</div>
- <section class="panel exam-foot"><h3>시험 전에 확인하세요</h3><p>공고의 필기 문항 수와 제한 시간을 따릅니다. 문제는 학교 연습용이며, 실제 난이도·세부 배분·교시 순서가 다를 수 있습니다. 인성검사와 쉬는 시간은 제외합니다. 연습 점수는 전체 정답률이며 가산점과 조정점수를 적용하지 않습니다.</p></section>`
+ <section class="panel exam-foot"><h3>시험 전에 확인하세요</h3><p>공고에 공개되지 않은 수치에는 같은 기관의 응시 후기를 참고했습니다. 시험 안내에서 적용 회차를 확인하세요. 문제는 학교 연습용이며, 실제 난이도·세부 배분·교시 순서가 다를 수 있습니다. 인성검사와 쉬는 시간은 제외합니다. 연습 점수는 전체 정답률이며 가산점과 조정점수를 적용하지 않습니다.</p></section>`
 }
 let customPlan
 function customForm(){
@@ -120,15 +131,15 @@ function previewExam(id){
  const split=x.times.length>1
  const groups=x.times.some(s=>s.parts.n)?'<p class="small">NCS 연습 범위　'+areasFor(x,f).map(g=>g.name).join(' · ')+'</p>':''
  const source=x.url?link(x.url,x.source|| (x.url.includes('cafe.naver')?'공준모 공유 공고 · 로그인 필요 시 네이버 이용':'채용 공고')):''
- show(x.name,`<p>${x.civil?'2026년 '+x.ref+' · 9급 경채 · ':names[f]+' · '}${!x.civil&&x.track?'2026년 '+x.track+' · ':''}총 ${planTotal(x)}문항 · ${planMinutes(x)}분</p>
- ${timetable(x)}<p>${x.note}</p>${groups}
+ show(x.name,`<p>${x.civil?'2026년 '+x.ref+' · 9급 경채 · ':names[f]+' · '}${!x.civil&&x.track?'2026년 공고 · '+x.track+' · ':''}총 ${planTotal(x)}문항 · ${planMinutes(x)}분</p>
+ ${timetable(x)}<p>${x.note}</p>${groups}${examEvidence(x)}
  ${x.civil?'<p class="small">학교 자작 4지선다 · 각 과목 100점 만점 · 통합 '+planMinutes(x)+'분. 계산기는 제공하지 않습니다.'+(x.site==='edu'?'<br>교육청 홈페이지에서 ‘지방공무원시험안내’ → 제2026-04호 및 붙임 1을 확인하세요.':'')+'</p>':''}
  <p class="good">${split?'교시별로 시간이 흐릅니다. 제출한 교시는 수정할 수 없고 다음 교시 시작을 누르면 새로 시간을 잽니다.':'제출 전까지 답을 바꿀 수 있습니다.'} 시간이 끝나면 자동 제출됩니다. 미응답은 오답으로 기록됩니다.</p>
  <div class="actions between">${source||btn(id==='manual'?'custom':'close','돌아가기')}${btn('begin:'+id,split?'1교시 시작':'시험 시작','cta')}</div>`)
 }
 function startPaper(x,ids){
  const f=p.field
- const title=x.name+' · '+(x.civil?'2026 고졸 경채':names[f])+(!x.civil&&x.track?' · 2026 '+x.track:'')+' · '+planTotal(x)+'문항 '+planMinutes(x)+'분'
+ const title=x.name+' · '+(x.civil?'2026 고졸 경채':names[f])+(!x.civil&&x.track?' · '+(x.track.startsWith('2027')?'':'2026 ')+x.track:'')+' · '+planTotal(x)+'문항 '+planMinutes(x)+'분'
  start('exam',ids||examDraw(x,f),title,x)
 }
 function betweenSlots(d){

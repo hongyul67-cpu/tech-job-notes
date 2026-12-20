@@ -70,6 +70,11 @@ main.wrap{padding:38px 0 68px}.intro{display:flex;justify-content:space-between;
 .exam-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:8px 0 18px}
 .exam-panel{display:flex;flex-direction:column;gap:12px}
 .exam-panel .actions{margin-top:auto}
+.exam-basis{color:#205e59;font-weight:700}
+.exam-evidence{margin:10px 0;padding:10px 12px;border:1px solid #cbded9;border-radius:10px;overflow-wrap:anywhere}
+.exam-evidence summary{cursor:pointer;font-weight:700;color:#18524e}
+.exam-evidence textarea{display:block;width:100%;font:inherit;padding:8px;border:1px solid #9cbdb7;border-radius:7px}
+.exam-evidence a{display:inline-block;padding:4px 0}
 .exam-panel .kicker{letter-spacing:0;font-size:14px}
 .exam-times{background:#eef6f4;border-radius:12px;padding:5px 14px;color:#154d47;font-weight:650}
 .exam-times>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 0}

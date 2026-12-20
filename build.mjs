@@ -40,17 +40,33 @@ for(const raw of full.ncsLinked.items){
 }
 // 실제 출제 함수로 각 직렬의 모든 시간표와 문항 중복, 미응답 합산을 검사한다.
 const app=file('app.js')
-const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('exams.js'),file('civil.js'),file('companies.js'),
+const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('company-bank.js'),file('exams.js'),file('civil.js'),file('companies.js'),
  app.slice(app.indexOf('const names='),app.indexOf('const parts=')),
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
  'const p={counts:{}};',
- '({bank,topics,examCatalog,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
+ '({bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
-assert.equal(Object.keys(ex.bank).length,928)
-const timetable={metro:[80,90],koen:[55,60],sisul:[100,120],west:[110,120],lh:[40,60],kesco:[50,60],water:[80,80],swr:[50,60],swrJul:[50,60],short:[20,24],manual:[164,240]}
-assert.equal(ex.examCatalog.length,9)
+assert.equal(Object.keys(ex.bank).length,1019)
+for(const [id,q] of Object.entries(ex.bank))if(/^X[RPGO]/.test(id)){
+ assert(q.q&&q.e&&q.o.length===4&&new Set(q.o).size===4&&q.o.every(Boolean),id)
+}
+const timetable={metro:[80,90],koen:[55,60],sisul:[100,120],west:[110,120],lh:[40,60],kesco:[50,60],water:[80,80],swr:[50,60],swrJul:[50,60],kospo:[120,130],energy:[50,60],east:[100,110],kps:[100,100],kepco:[50,60],heat:[100,100],komipo:[130,120],khnp:[80,90],gas:[100,110],kosha:[50,60],rail:[60,70],oil:[80,100],kgs:[130,130],mint:[50,70],kogasTech:[100,120],seoulEnergy:[90,110],short:[20,24],manual:[164,240]}
+assert.equal(ex.examCatalog.length,25)
+assert.equal(new Set(ex.examCatalog.map(x=>x.name)).size,24)
+assert(!ex.examCatalog.some(x=>x.id==='gu'))
+const plans={
+ kospo:'70:n65a5/60:m50',energy:'60:n50',east:'60:n50/50:m40h10',kps:'50:n50/50:m50',
+ kepco:'60:n40m10',heat:'100:n40m50j10',komipo:'50:n70/70:m45j15',khnp:'90:k4h1m25n50',
+ gas:'60:n50/50:m50',kosha:'60:n50',rail:'70:n50r10',oil:'50:n35h4o1/50:m40',
+ kgs:'80:n80/50:g50',mint:'70:n50',kogasTech:'120:n50m50',seoulEnergy:'60:n50/50:m40'
+}
+for(const [id,expected] of Object.entries(plans)){
+ const x=ex.examCatalog.find(x=>x.id===id)
+ assert(x.basis&&x.url&&x.refs.length&&x.note,id)
+ assert.equal(x.times.map(s=>s.minutes+':'+Object.entries(s.parts).map(([k,n])=>k+n).join('')).join('/'),expected,id)
+}
 for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fields:'MEF',times:[{parts:{n:100,m:64},minutes:240}]}]){
  for(const f of x.fields)for(let i=0;i<5;i++){
   const ids=ex.examDraw(x,f)
@@ -63,7 +79,13 @@ for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fi
   let pos=0
   for(const s of x.times)for(const [k,n] of Object.entries(s.parts)){
    const block=ids.slice(pos,pos+n)
-   assert(block.every(id=>k==='n'?id.startsWith('C')||id.startsWith('XS'):k==='m'?id[0]===f:k==='w'?id.startsWith('F')||id.startsWith('XW'):id.startsWith('X'+k.toUpperCase())),x.id)
+   const pool=ex.specialPool(k,x,f)
+   if(pool)assert(block.every(id=>pool.includes(id)),x.id)
+   else assert(block.every(id=>k==='n'?id.startsWith('C')||id.startsWith('XS'):k==='m'?id[0]===f:k==='w'?id.startsWith('F')||id.startsWith('XW'):id.startsWith('X'+k.toUpperCase())),x.id)
+   if(k==='n'&&x.quota){
+    const counts=Array.from(ex.areasFor(x,f),g=>block.filter(id=>g.ids.includes(id)).length)
+    assert.deepEqual(counts,Array.from(x.quota))
+   }
    if(k==='n'&&['koen','water','sisul'].includes(x.id)){
     const groups=block.map(id=>ex.topics[ex.bank[id].unit].code)
     for(const code of new Set(groups))assert.equal(groups.filter(c=>c===code).length,10)
