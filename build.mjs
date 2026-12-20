@@ -38,6 +38,39 @@ for(const raw of full.ncsLinked.items){
  assert.equal(q.cond,raw.cond)
  assert.equal(JSON.stringify(q.table),JSON.stringify(raw.table))
 }
+// 실제 출제 함수로 각 직렬의 모든 시간표와 문항 중복, 미응답 합산을 검사한다.
+const app=file('app.js')
+const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('exams.js'),
+ app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
+ app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
+ app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
+ 'const p={counts:{}};',
+ '({bank,topics,examCatalog,shortExam,examDraw,planMinutes,partStats,contextText})'].join('\n')
+const ex=runInNewContext(examCode)
+assert.equal(Object.keys(ex.bank).length,776)
+const timetable={metro:[80,90],koen:[55,60],sisul:[100,120],west:[110,120],lh:[40,60],kesco:[50,60],water:[80,80],swr:[50,60],swrJul:[50,60],short:[20,24],manual:[164,240]}
+assert.equal(ex.examCatalog.length,9)
+for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fields:'MEF',times:[{parts:{n:100,m:64},minutes:240}]}]){
+ for(const f of x.fields)for(let i=0;i<5;i++){
+  const ids=ex.examDraw(x,f)
+  assert.deepEqual([ids.length,ex.planMinutes(x)],timetable[x.id])
+  assert.equal(new Set(ids.map(id=>ex.contextText(ex.bank[id]).replace(/\s/g,''))).size,ids.length)
+  const d={plan:x,elapsed:x.times.map(s=>s.minutes*60),answers:ids.map((_,i)=>i%3===0?null:i%3===1?0:1)}
+  const stats=ex.partStats(d,ids.map(()=>({a:0}))).flatMap(s=>s.subjects)
+  assert.equal(stats.reduce((n,g)=>n+g.blank,0),Math.ceil(ids.length/3))
+  assert.equal(stats.reduce((n,g)=>n+g.hit,0),d.answers.filter(a=>a===0).length)
+  let pos=0
+  for(const s of x.times)for(const [k,n] of Object.entries(s.parts)){
+   const block=ids.slice(pos,pos+n)
+   assert(block.every(id=>k==='n'?id.startsWith('C')||id.startsWith('XS'):k==='m'?id[0]===f:k==='w'?id.startsWith('F')||id.startsWith('XW'):id.startsWith('X'+k.toUpperCase())),x.id)
+   if(k==='n'&&['koen','water','sisul'].includes(x.id)){
+    const groups=block.map(id=>ex.topics[ex.bank[id].unit].code)
+    for(const code of new Set(groups))assert.equal(groups.filter(c=>c===code).length,10)
+   }
+   pos+=n
+  }
+ }
+}
 const page=file('index.html').replace(/\?v=\d+(?=")/g,'').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+file('style.css')+'</style>')
 .replace(/<script src="([^"]+)"([^>]*)><\/script>/g,(_,src,attrs)=>{
  let js=file(src==='resource.js' && process.argv[2]==='--demo'?'preview/resource.js':src)
@@ -51,4 +84,4 @@ assert(!/^<script src=/m.test(page))
 mkdirSync('preview',{recursive:true})
 write(process.argv[2]==='--demo'?'preview/demo.html':'preview/index.html',page)
 if(process.argv[2] && process.argv[2]!=='--demo')write(process.argv[2],page,{flag:'wx'})
-console.log('Verified '+Object.keys(full.bank).length+' items and '+full.topics.length+' topics. Bytes: '+Buffer.byteLength(page))
+console.log('Verified '+Object.keys(ex.bank).length+' items and '+ex.topics.length+' topics. Bytes: '+Buffer.byteLength(page))
