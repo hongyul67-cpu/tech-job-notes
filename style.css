@@ -81,3 +81,10 @@ main.wrap{padding:38px 0 68px}.intro{display:flex;justify-content:space-between;
 .exam-form input,.exam-form select{max-width:48%;margin:6px 0;width:150px}
 .exam-form .cta{width:100%;margin-top:16px}
 @media(max-width:760px){.exam-list{grid-template-columns:1fr;gap:12px}.exam-panel.panel{padding:16px}.exam-times{font-size:14px;padding:4px 10px}.exam-panel .cta{padding:9px 12px}}
+
+.civil-times>div{display:grid;grid-template-columns:72px 1fr auto;gap:6px;align-items:center}
+.civil-times small{font-variant-numeric:tabular-nums}
+.civil-times>div>span{font-size:14px}
+.civil-result{margin:14px 0 7px;line-height:1.7;font-size:14px}
+.civil-result b{font-size:16px}
+.gov-sub{margin:0 0 14px;padding:10px;background:#eaf4f2;border-radius:9px;color:var(--main)}

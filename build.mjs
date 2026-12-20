@@ -40,14 +40,14 @@ for(const raw of full.ncsLinked.items){
 }
 // 실제 출제 함수로 각 직렬의 모든 시간표와 문항 중복, 미응답 합산을 검사한다.
 const app=file('app.js')
-const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('exams.js'),
+const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('exams.js'),file('civil.js'),
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
  'const p={counts:{}};',
- '({bank,topics,examCatalog,shortExam,examDraw,planMinutes,partStats,contextText})'].join('\n')
+ '({bank,topics,examCatalog,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome})'].join('\n')
 const ex=runInNewContext(examCode)
-assert.equal(Object.keys(ex.bank).length,776)
+assert.equal(Object.keys(ex.bank).length,928)
 const timetable={metro:[80,90],koen:[55,60],sisul:[100,120],west:[110,120],lh:[40,60],kesco:[50,60],water:[80,80],swr:[50,60],swrJul:[50,60],short:[20,24],manual:[164,240]}
 assert.equal(ex.examCatalog.length,9)
 for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fields:'MEF',times:[{parts:{n:100,m:64},minutes:240}]}]){
@@ -71,6 +71,44 @@ for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fi
   }
  }
 }
+const publicExams={
+ cityM:['한국사','기계일반'],busanM:['물리','기계일반','기계제도'],
+ cityE:['한국사','전기이론'],eduE:['물리','전기이론','전기기기'],
+ eduF:['한국사','물리'],cityT:['물리','토목일반','측량'],cityB:['물리','건축계획','건축구조']
+}
+assert.equal(ex.civilCatalog.length,7)
+for(const [name,pool] of Object.entries(ex.civilPools)){
+ assert(new Set(pool).size>=20,name)
+ for(const id of pool){
+  const q=ex.bank[id]
+  assert(q&&q.q&&q.e&&q.o.length===4&&new Set(q.o).size===4&&q.o.every(Boolean),id)
+ }
+}
+for(const x of ex.civilCatalog){
+ const expected=publicExams[x.id]
+ assert.equal(x.times.length,1)
+ assert.equal(ex.planMinutes(x),expected.length*20)
+ for(let j=0;j<10;j++){
+  const ids=ex.examDraw(x,x.fields)
+  assert.equal(ids.length,expected.length*20)
+  assert.equal(new Set(ids.map(id=>ex.bank[id].q)).size,ids.length)
+  ids.forEach((id,i)=>{
+   const k=Object.keys(x.times[0].parts)[Math.floor(i/20)]
+   assert(ex.civilPools[k].includes(id),id)
+   assert.equal(ex.civilLabel(x,i),expected[Math.floor(i/20)])
+   assert(!id.startsWith('C'))
+  })
+  const answers=ids.map((_,i)=>i%20<12?0:null)
+  const stats=ex.partStats({plan:x,answers,elapsed:[60]},ids.map(()=>({a:0})))[0].subjects
+  assert(stats.every((g,i)=>g.label===expected[i]&&g.hit===12&&g.blank===8))
+  assert(ex.civilOutcome(stats).ok)
+ }
+}
+const checkMarks=(...hits)=>ex.civilOutcome(hits.map((hit,i)=>({label:'과목'+i,hit})))
+assert(checkMarks(8,16).ok&&checkMarks(8,8,20).ok)
+assert(!checkMarks(7,20).ok&&!checkMarks(7,20).low)
+assert(checkMarks(11,12,12).low&&!checkMarks(11,12,12).failed.length)
+console.log('Verified 7 civil service exams, subject boundaries and minimum scores.')
 const page=file('index.html').replace(/\?v=\d+(?=")/g,'').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+file('style.css')+'</style>')
 .replace(/<script src="([^"]+)"([^>]*)><\/script>/g,(_,src,attrs)=>{
  let js=file(src==='resource.js' && process.argv[2]==='--demo'?'preview/resource.js':src)

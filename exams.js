@@ -36,7 +36,7 @@ const examCatalog=[
 const shortExam={id:'short',name:'수업용 미니 시험',times:[slot(24,{m:16,n:4})],note:'기존 수업용 분량으로 빠르게 연습합니다.'}
 const paperNames={n:'NCS',m:'전공',w:'직무',a:'AI',h:'한국사'}
 const slotCount=s=>Object.values(s.parts).reduce((a,b)=>a+b,0)
-const slotTitle=s=>Object.entries(s.parts).map(([k,v])=>paperNames[k]+' '+v+'문항').join(' + ')
+const slotTitle=s=>Object.entries(s.parts).map(([k,v])=>(paperNames[k]||civilSubjects[k])+' '+v+'문항').join(' + ')
 const planTotal=x=>x.times.reduce((n,s)=>n+slotCount(s),0)
 const planMinutes=x=>x.times.reduce((n,s)=>n+s.minutes,0)
 const catalogFor=f=>examCatalog.filter(x=>x.fields.includes(f))
@@ -57,6 +57,7 @@ function examDraw(x,f){
   throw Error('문항 부족 '+x.name)
  }
  function sample(type,count){
+  if(x.civil)return take(civilPools[type],count)
   if(type==='n'){
    const safe=x.id==='lh'?take(safetySet,4):[]
    const groups=shuffle(areasFor(x,f)),n=count-safe.length
@@ -73,13 +74,14 @@ function examDraw(x,f){
  return x.times.flatMap(s=>Object.entries(s.parts).flatMap(([k,n])=>sample(k,n)))
 }
 function timetable(x){
+ if(x.civil)return civilTable(x)
  return '<div class="exam-times">'+x.times.map((s,i)=>`<div><span>${x.times.length>1?'<small>'+(i+1)+'교시</small> ':''}${slotTitle(s)}</span><b>${s.minutes}분</b></div>`).join('')+'</div>'
 }
 function examPage(){
  const f=p.field,list=catalogFor(f)
  return intro('2026년 채용 공고 기준','공기업별 실전 모의시험','직렬을 고른 뒤 지원하려는 기관의 시험 구성을 확인하세요.',btn('home','← 학습 홈'))+
  `<div class="actions between"><div class="tabs">${parts.map(k=>btn('field:'+k,names[k]+' · '+catalogFor(k).length+'개',k===f?'on':'',`aria-pressed="${k===f}"`)).join('')}</div>
- <div class="actions">${btn('choose:short','수업용 20문항 · 24분')}${btn('custom','직접 설정')}</div></div>
+ <div class="actions">${btn('civil','공무원 고졸 경채')}${btn('choose:short','수업용 20문항 · 24분')}${btn('custom','직접 설정')}</div></div>
  <div class="exam-list">${list.map(x=>`<article class="panel exam-panel">
  <div class="row between"><span class="kicker">${x.track}</span><span class="tag">${x.times.length===2?'교시별':Object.keys(x.times[0].parts).length>1?'통합':'단일'}</span></div>
  <h2>${x.name}</h2>${timetable(x)}
@@ -112,20 +114,21 @@ function readConfig(){
  customPlan={name:'직접 설정',id:'manual',times,note:'학생이 정한 문항 수와 시간입니다.'}
  previewExam('manual')
 }
-const lookupExam=id=>id==='manual'?customPlan:id==='short'?shortExam:examCatalog.find(x=>x.id===id)
+const lookupExam=id=>id==='manual'?customPlan:id==='short'?shortExam:[...examCatalog,...civilCatalog].find(x=>x.id===id)
 function previewExam(id){
  const x=lookupExam(id),f=p.field
  const split=x.times.length>1
  const groups=x.times.some(s=>s.parts.n)?'<p class="small">NCS 연습 범위　'+areasFor(x,f).map(g=>g.name).join(' · ')+'</p>':''
- const source=x.url?link(x.url,x.url.includes('cafe.naver')?'공준모 공유 공고 · 로그인 필요 시 네이버 이용':'채용 공고'):''
- show(x.name,`<p>${names[f]} · ${x.track?'2026년 '+x.track+' · ':''}총 ${planTotal(x)}문항 · ${planMinutes(x)}분</p>
+ const source=x.url?link(x.url,x.source|| (x.url.includes('cafe.naver')?'공준모 공유 공고 · 로그인 필요 시 네이버 이용':'채용 공고')):''
+ show(x.name,`<p>${x.civil?'2026년 '+x.ref+' · 9급 경채 · ':names[f]+' · '}${!x.civil&&x.track?'2026년 '+x.track+' · ':''}총 ${planTotal(x)}문항 · ${planMinutes(x)}분</p>
  ${timetable(x)}<p>${x.note}</p>${groups}
+ ${x.civil?'<p class="small">학교 자작 4지선다 · 각 과목 100점 만점 · 통합 '+planMinutes(x)+'분. 계산기는 제공하지 않습니다.'+(x.site==='edu'?'<br>교육청 홈페이지에서 ‘지방공무원시험안내’ → 제2026-04호 및 붙임 1을 확인하세요.':'')+'</p>':''}
  <p class="good">${split?'교시별로 시간이 흐릅니다. 제출한 교시는 수정할 수 없고 다음 교시 시작을 누르면 새로 시간을 잽니다.':'제출 전까지 답을 바꿀 수 있습니다.'} 시간이 끝나면 자동 제출됩니다. 미응답은 오답으로 기록됩니다.</p>
  <div class="actions between">${source||btn(id==='manual'?'custom':'close','돌아가기')}${btn('begin:'+id,split?'1교시 시작':'시험 시작','cta')}</div>`)
 }
 function startPaper(x,ids){
  const f=p.field
- const title=x.name+' · '+names[f]+(x.track?' · 2026 '+x.track:'')+' · '+planTotal(x)+'문항 '+planMinutes(x)+'분'
+ const title=x.name+' · '+(x.civil?'2026 고졸 경채':names[f])+(!x.civil&&x.track?' · 2026 '+x.track:'')+' · '+planTotal(x)+'문항 '+planMinutes(x)+'분'
  start('exam',ids||examDraw(x,f),title,x)
 }
 function betweenSlots(d){
@@ -138,20 +141,20 @@ function partStats(d,items){
   minutes:s.minutes,sec:d.elapsed[j],subjects:Object.entries(s.parts).map(([k,n])=>{
    const from=i;i+=n
    const answers=d.answers.slice(from,i)
-   return {label:paperNames[k],n,hit:answers.filter((a,t)=>a===items[from+t].a).length,blank:answers.filter(a=>a==null).length}
+   return {label:paperNames[k]||civilSubjects[k],n,hit:answers.filter((a,t)=>a===items[from+t].a).length,blank:answers.filter(a=>a==null).length}
   })
  }))
 }
 function breakdown(r){
  if(!r.sections)return ''
- return r.sections.map((s,i)=>`<div class="line"><b>${r.sections.length>1?(i+1)+'교시':'전체'} · ${duration(s.sec)} / ${s.minutes}분</b>${s.subjects.map(g=>`<div class="row between"><span>${g.label}　${g.hit} / ${g.n} 정답</span><small>미응답 ${g.blank} · ${pct(g.hit,g.n)}%</small></div>${track(pct(g.hit,g.n))}`).join('')}</div>`).join('')
+ return (r.civil?civilReport(r):'')+r.sections.map((s,i)=>`<div class="line"><b>${r.sections.length>1?(i+1)+'교시':'전체'} · ${duration(s.sec)} / ${s.minutes}분</b>${s.subjects.map(g=>`<div class="row between"><span>${g.label}　${g.hit} / ${g.n} 정답</span><small>미응답 ${g.blank} · ${r.civil?g.hit*5+'점'+(g.hit<8?' (과락)':''):pct(g.hit,g.n)+'%'}</small></div>${track(pct(g.hit,g.n))}`).join('')}</div>`).join('')
 }
 let lastPaper
 function examResult(){
  const r=p.scores[0]
- return intro('실전 모의시험 결과',r.title,'전체 문항을 같은 비중으로 계산한 연습 점수입니다.',btn('exam','다른 시험 보기'))+
- `<div class="grid"><section class="panel"><div class="row between"><h2>${r.score}점</h2><b>${r.correct} / ${r.ids.length} 정답 · ${duration(r.sec)}</b></div>${breakdown(r)}</section>
+ return intro('실전 모의시험 결과',r.title,r.civil?'과목당 20문항 · 한 문제 5점 · 평균은 소수 둘째 자리까지 표시합니다.':'전체 문항을 같은 비중으로 계산한 연습 점수입니다.',btn(r.civil?'civil':'exam','다른 시험 보기'))+
+ `<div class="grid"><section class="panel"><div class="row between"><h2>${r.civil?'평균 ':''}${r.score}점</h2><b>${r.correct} / ${r.ids.length} 정답 · ${duration(r.sec)}</b></div>${breakdown(r)}</section>
  <section class="panel"><h2>답안과 해설</h2><p class="line">오답과 미응답 ${r.ids.length-r.correct}문제 · 이번에 해결한 오답 ${lastPaper.fixed}개</p>
- <div class="actions">${btn('details:0','전체 답안 보기','cta')}${btn('notes','오답노트 열기')}</div>
+ <div class="actions">${btn('details:0','전체 답안 보기','cta')}${btn(r.civil&&r.correct<r.ids.length?'govNotes':'notes',r.civil&&r.correct<r.ids.length?'경채 오답노트 열기':'오답노트 열기')}</div>
  <div class="actions line">${btn('samePaper','같은 문항 다시 풀기')}${btn('newPaper','같은 조건으로 새 시험')}</div><div id="submitHere"></div></section></div>`
 }
