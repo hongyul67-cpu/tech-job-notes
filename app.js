@@ -1,7 +1,7 @@
 'use strict'
 const root=document.querySelector('#app'), pop=document.querySelector('#popup'), tool=document.title
 const names={M:'기계',E:'전기',F:'시설',C:'공통',X:'시험 전용'}, labels={M:'가공 · 설계 · 역학',E:'회로 · 전동기 · 제어',F:'물리 · 수리학 · 공조'}
-const parts=['M','E','F'], tabs={home:'학습 홈',notes:'오답노트',chart:'학습 기록'}
+const parts=['M','E','F'], tabs={home:'학습 홈',companies:'회사별 공부',notes:'오답노트',chart:'학습 기록'}
 
 const $=s=>document.querySelector(s)
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -39,6 +39,7 @@ function home(){
  return intro('경기기계공업고등학교　/　취업지원부','어떤 분야를 연습할까요?','기출·후기 기반 연습과 NCS 문제은행, 시험 전용 195문항까지 총 '+Object.keys(bank).length+'문항입니다.','<div class="actions ncs-entry">'+btn('ncs','공통 NCS '+qids('C').length+'문항 '+ico('arrow'),'cta')+btn('excel',ico('book')+'채용 자료 엑셀 원본','plain book-open')+'</div>')+
  `<div class="fields">${parts.map(x=>btn('field:'+x,`<span class="row"><span class="choice">${f===x?ico('check'):''}</span><small class="count">${qids(x).length}문항</small></span><strong>${names[x]}</strong><small>${labels[x]}</small>${artwork(x)}`,'field '+x,`aria-pressed="${x===f}"`)).join('')}</div>
  <div class="cols"><section class="panel"><div class="row between"><h2>${n} 학습</h2><span class="small">전공 ${qids(f).length}문항 · 공통 ${qids("C").length}문항</span></div>
+ ${step('companies','book','회사별 공부',companies.length+'곳 · 회사부터 골라 단원과 오답 이어 풀기','M')}
  ${step('learn','book','개념 배우기','핵심 공식과 풀이 예시, 출제 근거 보기','F')}
  ${step('practice','pen','단원 연습','8문항 · 한 문제씩 바로 채점하고 해설 보기','M')}
  ${step('exam','time','공기업 실전 모의시험','공기업 8곳 · 전공과 NCS · 9종','E')}
@@ -70,7 +71,10 @@ function study(learn){
  ${learn?`<p>${u.intro}</p><div class="formula">${u.formula}</div><p>${u.example}</p>${references(u)}`:`<p>${u.papers?u.source+' · 관련 유형':u.source}</p><div style="margin:14px 0">${track(s.progress)}</div>`}
  <div class="actions">${btn(u.field==='C'?'ncs':'unit:'+i,(u.field==='C'?'공통 문제은행 열기 ':'8문항 연습 ')+ico('arrow'),'cta')}</div></div>${learn?figure(u.fig):''}</section>`}).join('')}</div>`
 }
-function shownNotes(){return notes().filter(n=>(filter==='all'||n.id[0]===filter||(n.examSubject&&(filter==='gov'||filter==='gov_'+n.examSubject)))&&(status==='all'||(status==='done')===n.done))}
+function shownNotes(){
+ const target=filter.startsWith('co_')?companyTarget(filter.slice(3)):null
+ const wrong=target?companyRecords(target.x,target.f).wrong:null
+ return notes().filter(n=>(wrong?.has(n.id)||filter==='all'||n.id[0]===filter||(n.examSubject&&(filter==='gov'||filter==='gov_'+n.examSubject)))&&(status==='all'||(status==='done')===n.done))}
 const reasons=['이유 선택','개념을 몰랐음','공식·단위 혼동','계산 실수','조건을 놓침','시간 부족','추측해서 고름','기타']
 function card(n){
  const q=bank[n.id],u=subject(n.id)
@@ -86,9 +90,11 @@ function notebook(){
  const a=shownNotes(),n=active().length
  const govAreas=[...new Set(notes().map(n=>n.examSubject).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'))
  const isGov=filter.startsWith('gov')
+ const co=filter.startsWith('co_')?companyTarget(filter.slice(3)):null
  const tabsFor=(items,val,kind)=>`<div class="tabs">${Object.entries(items).map(([k,t])=>btn(kind+':'+k,t,val===k?'on':'',`aria-pressed="${k===val}"`)).join('')}</div>`
  return intro('복습할 문제 '+n+'개　/　해결한 문제 '+(notes().length-n)+'개','오답노트','틀린 문제와 미응답이 저장됩니다. 다시 맞히면 메모와 함께 복습 완료에 남아요.',a.length?`<div class="actions">${btn('csv',ico('download')+' 표 저장')}${btn('print',ico('print')+' 인쇄')}</div>`:'')+
  `<div class="row between actions">${tabsFor({all:'전체 분야',...names,...govAreas.length?{gov:'공무원 경채'}:{}},isGov?'gov':filter,'filter')}${tabsFor({open:'복습 필요',done:'복습 완료',all:'모두 보기'},status,'status')}</div>
+ ${co?`<div class="note"><b>${co.x.name} · ${names[co.f]} · ${co.x.track}</b>${btn('course:'+filter.slice(3),'회사 공부로 돌아가기')}</div>`:''}
  ${isGov?tabsFor({gov:'경채 전 과목',...Object.fromEntries(govAreas.map(u=>['gov_'+u,esc(u)]))},filter,'filter'):''}
  ${a.length?`<div class="note"><b>선택한 문제 ${a.length}개</b>${btn('retry',`${Math.min(a.length,8)}문제 다시 풀기 ${ico('arrow')}`,'cta')}</div><div class="grid">${a.map(card).join('')}</div>`:blank(notes().length?'이 조건에 해당하는 문제가 없어요.':'아직 오답이 없어요.',notes().length?'다른 분야나 복습 상태를 선택해 보세요.':'연습을 끝내고 결과를 보면 틀린 문제가 여기에 모여요.')}`
 }
@@ -98,13 +104,14 @@ function historyPage(){
  `<div class="grid">${p.scores.length?`<section class="panel"><h2>분야별 누적 정답률</h2>${[...parts,'C','X'].map(f=>{const s=stats(qids(f));return `<div class="line"><div class="row between"><b>${names[f]}　${s.accuracy}</b><span class="small">누적 ${s.attempts}문항 · 복습 필요 ${s.open}개</span></div><div style="margin-top:10px">${track(parseInt(s.accuracy)||0)}</div></div>`}).join('')}</section>`+p.scores.map((r,i)=>`<section class="panel"><div class="history"><span class="small">${date(r.at)}</span><b>${r.title}</b><b>${r.score}점</b><span>${r.correct} / ${r.ids.length} 정답</span></div><div class="row between line actions"><span class="small">${duration(r.sec)} · 문항당 ${Math.round(r.sec/r.ids.length)}초</span>${btn('details:'+i,'답안 보기','mini')}</div></section>`).join(''):blank('첫 회차를 시작해 보세요.','연습과 실전, 오답 재도전 결과를 여기서 비교할 수 있어요.')}</div>`
 }
 function render(top=true){
- const n=active().length,d=p.draft,cur=tabs[page]?page:'home'
+ const n=active().length,d=p.draft,cur=page==='company'?'companies':tabs[page]?page:'home'
+ if(page!=='company')clearCompanyRoute()
  root.innerHTML=`<header class="top"><div class="wrap">${btn('home',`<span class="logo">${ico('brand')}</span><span class="brand-title">${esc(tool)}</span>`,'brand')}
  <nav class="nav">${Object.entries(tabs).map(([id,t])=>btn(id,ico(id)+t+(id==='notes'?`<span class="pill ${n?'hot':''}">${n}</span>`:''),cur===id?'on':'')).join('')}</nav>
  ${btn('profile',`<span class="avatar">${ico('user')}</span><b>${esc(p.name)}</b>${ico('down')}`,'person','aria-label="학습자 변경"')}</div></header>
  <main class="wrap">${persistent?'':'<div class="bad">브라우저 저장 공간을 사용할 수 없습니다. 창을 닫기 전에 표로 저장하세요.</div>'}
  ${d?`<aside class="note"><b>${d.title}　·　${d.answers.filter(x=>x!=null).length}/${d.ids.length} 답변 ${d.waiting?'· 다음 교시 대기 중':d.endAt?'· 시험 시간은 계속 흐릅니다.':''}</b><div class="actions">${btn('discard','중단한 회차 지우기','small')}${btn('resume','이어서 풀기','cta')}</div></aside>`:''}
- ${page==='civil'?civilPage():page==='exams'?examPage():page==='result'?examResult():page==='home'?home():page==='ncs'?ncsPage():page==='notes'?notebook():page==='chart'?historyPage():study(page==='learn')}
+ ${page==='companies'?studyIndex():page==='company'?companyPage():page==='civil'?civilPage():page==='exams'?examPage():page==='result'?examResult():page==='home'?home():page==='ncs'?ncsPage():page==='notes'?notebook():page==='chart'?historyPage():study(page==='learn')}
  <footer class="foot"><span>경기기계공업고등학교　·　이 브라우저에 학습 기록 저장</span><div class="row">${btn('sources','문항 출처','')}${btn('profile','학습자 관리','')}</div></footer></main>`
  if(top)window.scrollTo(0,0)
 }
@@ -124,10 +131,12 @@ function switchTo(i){db.active=i;p=db.profiles[i];filter='all';status='open';pag
 function pick(ids,n){
  return shuffle(ids).sort((a,b)=>(p.counts[a]?.n||0)-(p.counts[b]?.n||0)).slice(0,n)
 }
-function start(kind,ids,title,plan){
+function start(kind,ids,title,plan,company){
  if(p.draft)return show('이어 풀던 문제가 있어요',`<p>${p.draft.title} 회차를 먼저 마무리하거나 지운 뒤 새로 시작하세요.</p>${btn('resume','이어서 풀기','cta full')}${btn('discard','중단한 회차 지우기','plain full')}`)
  const now=Date.now()
  p.draft={ids,kind,title,startAt:now,endAt:kind==='exam'?now+(plan?.times[0].minutes||24)*60000:0,i:0,answers:ids.map(()=>null),order:ids.map(id=>optionOrder(bank[id]))}
+ if(company)p.draft.company=company
+ if(plan&&getCompany(plan.id))p.draft.company=companyKey(plan,p.field)
  if(plan)Object.assign(p.draft,{plan,field:p.field,stage:0,elapsed:[]})
  save();run()
 }
@@ -180,7 +189,7 @@ function run(){
   save()
  },
  onExit(){if(closed)return;closed=true;clearTimeout(alarm);root.inert=false;if(p.draft===d){p.draft=null;save()}render()},
- onRetry(){start(d.kind,shuffle(d.ids),d.title)},retryText:'같은 문항 다시 풀기',
+ onRetry(){start(d.kind,shuffle(d.ids),d.title,null,d.company)},retryText:'같은 문항 다시 풀기',
  onFinish(r){
   if(plan)return finish()
   return record(r)
@@ -204,17 +213,17 @@ function run(){
    }
   })
   const sec=live?Math.min(r.sec,plan?planMinutes(plan)*60:minutes*60):r.sec
-  p.scores.unshift({at:now,title:d.title,ids:d.ids,answers:ans,score:r.score,correct:r.correct,sec,civil:plan?.civil,sections:plan?partStats(d,items):undefined})
+  p.scores.unshift({at:now,title:d.title,ids:d.ids,answers:ans,score:r.score,correct:r.correct,sec,company:d.company,civil:plan?.civil,sections:plan?partStats(d,items):undefined})
   p.draft=null;save()
   function attach(el){
    if(window.ResultCollector)ResultCollector.attach(el.querySelector('#submitHere'),()=>({score:r.score,correct:r.correct,total:r.total,wrong,durationSec:sec}),{mode:tool+' — '+d.title,extra:[...new Set(d.ids.map(id=>subject(id).name))],className:'plain'})
   }
   if(plan){
-   lastPaper={plan,ids:d.ids,fixed};page='result';render();attach(root);return
+   lastPaper={plan,ids:d.ids,fixed,company:d.company};page='result';render();attach(root);return
   }
   return {html:`<div class="resultTip"><div><b>${wrong.length?'오답노트에 '+wrong.length+'문제를 기록했어요.':'모두 맞혔어요!'}</b><br>이번에 해결한 오답 ${fixed}개 · 문항당 ${Math.round(sec/r.total)}초</div><button class="cta" id="toNotes">오답노트 열기 →</button></div><div id="submitHere"></div>`,
    after(el){
-    el.querySelector('#toNotes').onclick=()=>{page='notes';status=missed.length?'open':fixed?'done':'open';filter='all';CBTExam.close()}
+    el.querySelector('#toNotes').onclick=()=>{page='notes';status=missed.length?'open':fixed?'done':'open';filter=d.company?'co_'+d.company:'all';CBTExam.close()}
     attach(el)
    }}
  }
@@ -246,9 +255,18 @@ function go(action){
  const [a,v]=action.split(':'),f=p.field
  if(a==='close'){pop.close();return}
  if(pop.open)pop.close()
- if(p.draft?.kind==='exam'&&['learn','notes','chart','sources','practice','ncs','ncsRun','common','ncsLevel','ncsSize','ncsFresh','govNotes'].includes(a))return show('실전 모의시험 진행 중',`<p>시험을 마치면 해설과 오답을 확인할 수 있어요.</p>${btn('resume','시험 이어서 풀기','cta full')}`)
+ if(p.draft?.kind==='exam'&&['company','course','coNotes','coLearn','coRun','coBook','learn','notes','chart','sources','practice','ncs','ncsRun','common','ncsLevel','ncsSize','ncsFresh','govNotes'].includes(a))return show('실전 모의시험 진행 중',`<p>시험을 마치면 해설과 오답을 확인할 수 있어요.</p>${btn('resume','시험 이어서 풀기','cta full')}`)
  switch(a){
-  case 'excel':return openWorkbook()
+ case 'companies':companyFilter='all';page='companies';return render()
+ case 'companyFilter':companyFilter=v;return render(false)
+ case 'company':{
+  const x=getCompany(v),preferred=page==='companies'&&companyFilter!=='all'?companyFilter:f
+  return enterCompany(companyKey(x,x.fields.includes(preferred)?preferred:x.fields[0]))
+ }
+ case 'course':return enterCompany(v)
+ case 'companyMistakes':selectedCompany=v;return companyAction('coNotes')
+ case 'coNotes':case 'coBook':case 'coLearn':case 'coRun':case 'coLink':return companyAction(a,v)
+ case 'excel':return openWorkbook()
  case 'field':
   if(p.draft?.plan&&p.field!==v)return show('실전 모의시험 진행 중','<p>직렬을 바꾸려면 진행 중인 시험을 먼저 마치거나 중단한 회차를 지워 주세요.</p>'+btn('resume','시험 이어서 풀기','cta full')+btn('discard','중단한 회차 지우기','plain full'))
   p.field=v;save();return render(false)
@@ -288,7 +306,7 @@ function go(action){
  case 'govNotes':page='notes';filter='gov';status='open';return render()
  case 'notes':page='notes';filter='all';status='open';return render()
  case 'one':return start('review',[v],names[v[0]]+' · 한 문제 복습')
- case 'retry':return start('review',shuffle(shownNotes().map(n=>n.id)).slice(0,8),'오답 재도전')
+ case 'retry':return start('review',shuffle(shownNotes().map(n=>n.id)).slice(0,8),'오답 재도전',null,filter.startsWith('co_')?filter.slice(3):null)
  case 'details':return details(p.scores[+v])
  case 'csv':return exportData()
  case 'print':return window.print()
@@ -312,4 +330,6 @@ root.addEventListener('input',e=>{
  const card=el.closest('[data-id]'),n=p.notes[card.dataset.id]
  n[k]=el.value;card.querySelector('.printed').textContent=`틀린 이유　${n.reason}　/　${n.memo}`;save()
 })
-render()
+window.addEventListener('hashchange',syncCompanyRoute)
+if((location.hash==='#companies'||(location.hash.startsWith('#study/')&&companyTarget(location.hash.slice(7))))&&p.draft?.kind!=='exam')syncCompanyRoute()
+else render()

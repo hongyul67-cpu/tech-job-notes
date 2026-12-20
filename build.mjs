@@ -40,12 +40,13 @@ for(const raw of full.ncsLinked.items){
 }
 // 실제 출제 함수로 각 직렬의 모든 시간표와 문항 중복, 미응답 합산을 검사한다.
 const app=file('app.js')
-const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('exams.js'),file('civil.js'),
+const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('exams.js'),file('civil.js'),file('companies.js'),
+ app.slice(app.indexOf('const names='),app.indexOf('const parts=')),
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
  'const p={counts:{}};',
- '({bank,topics,examCatalog,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome})'].join('\n')
+ '({bank,topics,examCatalog,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
 assert.equal(Object.keys(ex.bank).length,928)
 const timetable={metro:[80,90],koen:[55,60],sisul:[100,120],west:[110,120],lh:[40,60],kesco:[50,60],water:[80,80],swr:[50,60],swrJul:[50,60],short:[20,24],manual:[164,240]}
@@ -109,6 +110,26 @@ assert(checkMarks(8,16).ok&&checkMarks(8,8,20).ok)
 assert(!checkMarks(7,20).ok&&!checkMarks(7,20).low)
 assert(checkMarks(11,12,12).low&&!checkMarks(11,12,12).failed.length)
 console.log('Verified 7 civil service exams, subject boundaries and minimum scores.')
+assert.equal(ex.companies.length,25)
+assert.equal(new Set(ex.companyList.map(x=>x.id)).size,ex.companyList.length)
+let studyCount=0
+for(const x of ex.companyList)for(const f of x.fields){
+ const key=ex.companyKey(x,f)
+ assert(ex.companyTarget(key).x===x)
+ assert(ex.sheetCompany(x.name).name===x.name)
+ const lessons=ex.companyLessons(x,f)
+ assert(lessons.length>0)
+ assert.equal(new Set(lessons.map(r=>r.key)).size,lessons.length)
+ for(const row of lessons)assert(row.ids.length&&row.ids.every(id=>ex.bank[id]),key)
+ if(x.times){
+  const possible=new Set(lessons.flatMap(r=>r.ids))
+  assert(ex.examDraw(x,f).every(id=>possible.has(id)),key)
+ }
+ studyCount++
+}
+assert(!ex.companyTarget('kesco-M'))
+assert.equal(ex.sheetCompany('서울물재생시설공단\n기능인재').id,'swrJul')
+console.log('Verified 25 companies and',studyCount,'study routes.')
 const page=file('index.html').replace(/\?v=\d+(?=")/g,'').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+file('style.css')+'</style>')
 .replace(/<script src="([^"]+)"([^>]*)><\/script>/g,(_,src,attrs)=>{
  let js=file(src==='resource.js' && process.argv[2]==='--demo'?'preview/resource.js':src)

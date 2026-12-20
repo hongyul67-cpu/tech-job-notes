@@ -88,3 +88,31 @@ main.wrap{padding:38px 0 68px}.intro{display:flex;justify-content:space-between;
 .civil-result{margin:14px 0 7px;line-height:1.7;font-size:14px}
 .civil-result b{font-size:16px}
 .gov-sub{margin:0 0 14px;padding:10px;background:#eaf4f2;border-radius:9px;color:var(--main)}
+
+.co-section{margin:20px 0 28px}
+.co-section h2 small{color:var(--main);font-size:14px}
+.co-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.co-button,.co-row,.co-name{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+.co-button{border:1px solid var(--line);border-radius:15px;background:white;padding:17px;color:#1c3447;word-break:keep-all}
+.co-button:hover,.co-row .mini:hover{border-color:#479287;background:#eaf7f3}
+.co-button b{font-size:17px}
+.co-button .ico,.co-name .ico{color:var(--main);flex-shrink:0}
+.co-button small,.co-row small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.co-overview{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin:6px 0 18px}
+.co-overview .panel>*+*{margin-top:13px}
+.co-overview .actions{gap:10px 16px}
+.co-overview .panel a{font-size:14px}
+.co-numbers{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 0;gap:8px;text-align:center;border-radius:13px;background:#f0f6fa;font-size:13px}
+.co-numbers b{display:block;color:#17475e;font-size:21px}
+.co-row{border-top:1px solid var(--line);padding:11px 0;flex-wrap:wrap}
+.co-row .actions{gap:5px}
+.co-row .mini{padding:8px;color:var(--main);background:#eef7f4}
+.co-lessons h2{margin-bottom:14px}
+.co-groups{align-items:start}
+.co-groups .panel:only-child{grid-column:1/-1}
+.co-name{font-weight:inherit}
+.co-name:hover{text-decoration:underline}
+#excel .sheet-company{text-align:left;color:#075b9d;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1050px){.co-list{grid-template-columns:repeat(3,minmax(0,1fr))}.top .wrap .nav{gap:13px;margin-left:12px}.top .wrap .nav .ico{display:none}}
+@media(max-width:760px){.co-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.co-button{padding:12px;gap:0}.co-button b{font-size:15px}.co-button .ico{width:15px}.co-overview{grid-template-columns:1fr}.top .wrap .nav{gap:5px;margin:0;justify-content:space-between}.top .wrap .nav button{font-size:13px;gap:2px;padding:0}}
+@media(max-width:390px){.co-row .mini{padding:6px;font-size:13px}.co-row b{font-size:14px}.co-button .ico{display:none}.top .wrap .nav button{font-size:12px}}

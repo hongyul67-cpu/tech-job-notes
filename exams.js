@@ -84,7 +84,7 @@ function examPage(){
  <div class="actions">${btn('civil','공무원 고졸 경채')}${btn('choose:short','수업용 20문항 · 24분')}${btn('custom','직접 설정')}</div></div>
  <div class="exam-list">${list.map(x=>`<article class="panel exam-panel">
  <div class="row between"><span class="kicker">${x.track}</span><span class="tag">${x.times.length===2?'교시별':Object.keys(x.times[0].parts).length>1?'통합':'단일'}</span></div>
- <h2>${x.name}</h2>${timetable(x)}
+ <h2>${btn('company:'+x.id,x.name+' '+ico('right'),'co-name',`aria-label="${x.name} ${x.track} 회사별 공부"`)}</h2>${timetable(x)}
  <div class="actions between"><b>총 ${planTotal(x)}문항 · ${planMinutes(x)}분</b>${btn('choose:'+x.id,'시험 안내 '+ico('right'),'cta',`aria-label="${x.name} ${x.track} 시험 안내"`)}</div></article>`).join('')}</div>
  <section class="panel exam-foot"><h3>시험 전에 확인하세요</h3><p>공고의 필기 문항 수와 제한 시간을 따릅니다. 문제는 학교 연습용이며, 실제 난이도·세부 배분·교시 순서가 다를 수 있습니다. 인성검사와 쉬는 시간은 제외합니다. 연습 점수는 전체 정답률이며 가산점과 조정점수를 적용하지 않습니다.</p></section>`
 }
@@ -155,6 +155,6 @@ function examResult(){
  return intro('실전 모의시험 결과',r.title,r.civil?'과목당 20문항 · 한 문제 5점 · 평균은 소수 둘째 자리까지 표시합니다.':'전체 문항을 같은 비중으로 계산한 연습 점수입니다.',btn(r.civil?'civil':'exam','다른 시험 보기'))+
  `<div class="grid"><section class="panel"><div class="row between"><h2>${r.civil?'평균 ':''}${r.score}점</h2><b>${r.correct} / ${r.ids.length} 정답 · ${duration(r.sec)}</b></div>${breakdown(r)}</section>
  <section class="panel"><h2>답안과 해설</h2><p class="line">오답과 미응답 ${r.ids.length-r.correct}문제 · 이번에 해결한 오답 ${lastPaper.fixed}개</p>
- <div class="actions">${btn('details:0','전체 답안 보기','cta')}${btn(r.civil&&r.correct<r.ids.length?'govNotes':'notes',r.civil&&r.correct<r.ids.length?'경채 오답노트 열기':'오답노트 열기')}</div>
- <div class="actions line">${btn('samePaper','같은 문항 다시 풀기')}${btn('newPaper','같은 조건으로 새 시험')}</div><div id="submitHere"></div></section></div>`
+ <div class="actions">${btn('details:0','전체 답안 보기','cta')}${lastPaper.company&&r.correct<r.ids.length?btn('companyMistakes:'+lastPaper.company,'이 전형 오답노트') :btn(r.civil&&r.correct<r.ids.length?'govNotes':'notes',r.civil&&r.correct<r.ids.length?'경채 오답노트 열기':'오답노트 열기')}</div>
+ <div class="actions line">${btn('samePaper','같은 문항 다시 풀기')}${btn('newPaper','같은 조건으로 새 시험')}${lastPaper.company?btn('course:'+lastPaper.company,'이 회사 공부하기'):''}</div><div id="submitHere"></div></section></div>`
 }
