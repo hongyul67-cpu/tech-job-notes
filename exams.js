@@ -44,11 +44,44 @@ function areasFor(x,f){
  const list=typeof x.areas==='object'?x.areas[f]:x.areas
  return list?list.split(' ').map(k=>ncsGroups.find(g=>g.code===k)):ncsGroups
 }
+// 같은 회사·회차·직렬의 제출 기록을 먼저 본다. 연습 기록은 같은 순위의 문항을 고를 때만 사용한다.
+function examHistory(x,f){
+ const key=companyKey(x,f)
+ return p.scores.filter(r=>r.sections&&r.company===key)
+}
+function majorIds(x,f){
+ const pool=qids(f)
+ return f==='E'&&['sisul','kesco'].includes(x.id)?pool.filter(id=>!['전자와 제어','반도체와 신호 변환'].includes(subject(id).name)):pool
+}
+function poolFor(type,x,f){
+ return type==='m'?majorIds(x,f):specialPool(type,x,f)
+}
+function rotationHint(x,f){
+ if(!x.track||x.civil)return ''
+ const pools=x.times.flatMap(s=>Object.keys(s.parts).map(k=>poolFor(k,x,f))).filter(Boolean)
+ if(!pools.length)return ''
+ const records=examHistory(x,f),seen=new Set(records.flatMap(r=>r.ids))
+ const ids=[...new Set(pools.flat())]
+ const fresh=ids.filter(id=>!seen.has(id)).length
+ return '<p class="small rotation"><b>전공·직무 연습 '+ids.length+'문항</b> · 이 전형에서 아직 나오지 않은 문제 '+fresh+'개<br>같은 회사·직렬의 제출 기록을 기준으로 새 문제부터 뽑고, 다 풀면 오래전에 나온 문제부터 다시 냅니다. 직업기초·한국사·AI는 별도입니다.</p>'
+}
 function examDraw(x,f){
- const used=new Set()
- function take(pool,size){
-  const ids=[]
-  for(const id of pick(pool,pool.length)){
+ const used=new Set(),age=new Map()
+ if(x.track&&!x.civil)examHistory(x,f).forEach((r,i)=>{
+  for(const id of r.ids)if(!age.has(id))age.set(id,i)
+ })
+ // 최근 문제일수록 뒤로 보낸다. 같은 순위 안에서는 단원별 출제 기회를 나눈다.
+ function take(pool,size,weights){
+  const ids=[],rounds=new Map(),rank=new Map()
+  const ordered=pick(pool,pool.length)
+  if(weights)for(const id of ordered){
+   const u=bank[id].unit,n=rounds.get(u)||0
+   rank.set(id,(n+0.5)/(weights.get(u)||1))
+   rounds.set(u,n+1)
+  }
+  const recency=id=>age.get(id)??Number.MAX_SAFE_INTEGER
+  ordered.sort((a,b)=>recency(b)-recency(a)||(weights?rank.get(a)-rank.get(b):0))
+  for(const id of ordered){
    const key=contextText(bank[id]).replace(/\s/g,'')
    if(used.has(key))continue
    used.add(key);ids.push(id)
@@ -59,7 +92,7 @@ function examDraw(x,f){
  function sample(type,count){
   if(x.civil)return take(civilPools[type],count)
   const pool=specialPool(type,x,f)
-  if(pool)return take(pool,count)
+  if(pool)return shuffle(take(pool,count))
   if(type==='n'){
    if(x.quota)return areasFor(x,f).flatMap((g,i)=>take(g.ids,x.quota[i]))
    const safe=x.id==='lh'?take(safetySet,4):[]
@@ -67,17 +100,11 @@ function examDraw(x,f){
    const ids=groups.flatMap((g,i)=>i<n?take(g.ids,Math.floor(n/groups.length)+(i<n%groups.length?1:0)):[])
    return shuffle([...ids,...safe])
   }
-  if(type==='w')return shuffle([...waterSet,...topics.filter(u=>['시설운영과 점검표','수리학과 상하수도'].includes(u.name)).flatMap(u=>u.ids)])
-  if(type==='m'&&f==='E'&&['sisul','kesco'].includes(x.id)){
-   const core=qids(f).filter(id=>!['전자와 제어','반도체와 신호 변환'].includes(subject(id).name))
-   return shuffle([...take(core,core.length),...take(qids(f),count-core.length)])
-  }
-  if(type==='m'&&x.focus){
-   // 단원별로 고르게 뽑되 직무에 맞는 세 단원을 우선한다.
+  if(type==='m'&&x.track){
+   const weights=new Map()
    const units=companyLessons(x,f).filter(r=>r.topic)
-   const main=units.slice(0,3).flatMap(r=>r.ids)
-   const favored=Math.min(Math.ceil(count/2),main.length)
-   return shuffle([...take(main,favored),...take(qids(f),count-favored)])
+   units.forEach((r,i)=>weights.set(topics.indexOf(r.topic),i<3?2:1))
+   return shuffle(take(majorIds(x,f),count,weights))
   }
   return take(type==='h'?historySet:type==='a'?aiSet:qids(f),count)
  }
@@ -132,7 +159,7 @@ function previewExam(id){
  const groups=x.times.some(s=>s.parts.n)?'<p class="small">NCS 연습 범위　'+areasFor(x,f).map(g=>g.name).join(' · ')+'</p>':''
  const source=x.url?link(x.url,x.source|| (x.url.includes('cafe.naver')?'공준모 공유 공고 · 로그인 필요 시 네이버 이용':'채용 공고')):''
  show(x.name,`<p>${x.civil?'2026년 '+x.ref+' · 9급 경채 · ':names[f]+' · '}${!x.civil&&x.track?'2026년 공고 · '+x.track+' · ':''}총 ${planTotal(x)}문항 · ${planMinutes(x)}분</p>
- ${timetable(x)}<p>${x.note}</p>${groups}${examEvidence(x)}
+ ${timetable(x)}<p>${x.note}</p>${groups}${examEvidence(x)}${rotationHint(x,f)}
  ${x.civil?'<p class="small">학교 자작 4지선다 · 각 과목 100점 만점 · 통합 '+planMinutes(x)+'분. 계산기는 제공하지 않습니다.'+(x.site==='edu'?'<br>교육청 홈페이지에서 ‘지방공무원시험안내’ → 제2026-04호 및 붙임 1을 확인하세요.':'')+'</p>':''}
  <p class="good">${split?'교시별로 시간이 흐릅니다. 제출한 교시는 수정할 수 없고 다음 교시 시작을 누르면 새로 시간을 잽니다.':'제출 전까지 답을 바꿀 수 있습니다.'} 시간이 끝나면 자동 제출됩니다. 미응답은 오답으로 기록됩니다.</p>
  <div class="actions between">${source||btn(id==='manual'?'custom':'close','돌아가기')}${btn('begin:'+id,split?'1교시 시작':'시험 시작','cta')}</div>`)

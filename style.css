@@ -71,6 +71,8 @@ main.wrap{padding:38px 0 68px}.intro{display:flex;justify-content:space-between;
 .exam-panel{display:flex;flex-direction:column;gap:12px}
 .exam-panel .actions{margin-top:auto}
 .exam-basis{color:#205e59;font-weight:700}
+.rotation{padding:10px 13px;border-left:3px solid #258677;background:#f3f8f7;border-radius:3px 8px 8px 3px;line-height:1.65}
+.rotation b{color:#18524e}
 .exam-evidence{margin:10px 0;padding:10px 12px;border:1px solid #cbded9;border-radius:10px;overflow-wrap:anywhere}
 .exam-evidence summary{cursor:pointer;font-weight:700;color:#18524e}
 .exam-evidence textarea{display:block;width:100%;font:inherit;padding:8px;border:1px solid #9cbdb7;border-radius:7px}

@@ -55,7 +55,7 @@ const plans2026={
  kosha:{times:[slot(60,{n:50})],areas:'comm math problem relation info',
   basis:'공고 + 후기',note:'6급 고졸은 전공 시험이 없습니다. 공고의 5개 영역을 2026년 후기처럼 각 10문항씩 60분 동안 풉니다.',refs:[['기계 필기',2837500],['영역별 시간 후기',joinSource(1968571)]]},
  rail:{times:[slot(70,{n:50,r:10})],areas:'comm math problem',
-  basis:'공고 명시',note:'고졸 차량·전기통신·토목은 전공 없이 통합 70분입니다. 시설 탭은 토목 대비입니다. 법령은 3개 법률의 핵심 조문을 연습하며 시행령은 별도 확인하세요.',refs:[['고졸 차량',2821307],...['철도산업발전기본법','한국철도공사법','철도사업법'].map(l=>[l,'https://www.law.go.kr/법령/'+l])]},
+  basis:'공고 명시',note:'고졸 차량·전기통신·토목은 전공 없이 통합 70분입니다. 시설 탭은 토목 대비입니다. 3개 법률과 철도사업법 시행령 일부를 연습합니다. 다른 시행령 범위는 공고에서 확인하세요.',refs:[['고졸 차량',2821307],...['철도산업발전기본법','한국철도공사법','철도사업법','철도사업법 시행령'].map(l=>[l,'https://www.law.go.kr/법령/'+l])]},
  oil:{times:[slot(50,{n:35,h:4,o:1}),slot(50,{m:40})],areas:'comm math problem tech',quota:[10,10,10,5],
   basis:'공고 + 고졸 후기',note:'8급 기계 후기의 공통 40문항 중 NCS 35개, 한국사·공사법 5개입니다. 이 중 4개와 1개의 배분은 학교 설정입니다. 8급 사무 후기도 각 50분으로 확인됩니다.',refs:[['고졸 기계',2825525],['8급 사무',2831106],['한국석유공사법','https://www.law.go.kr/법령/한국석유공사법']]},
  kgs:{times:[slot(80,{n:80}),slot(50,{g:50})],areas:'comm math problem self relation info ethic',quota:[10,20,20,10,5,10,5],
@@ -110,20 +110,22 @@ function companyLessons(x,f){
   }
   const first=priority[f][x.id]||priority[f][x.focus]||[0,1,2]
   const units=[...new Set([...first,...topicsForField.map((_,i)=>i)])].map(i=>topicsForField[i])
-  const selected=x.times?units:units.slice(0,3)
+  const eligible=new Set(majorIds(x,f))
+  const selected=x.times?units.filter(t=>t.ids.some(id=>eligible.has(id))):units.slice(0,3)
   add('major',names[f]+' 전공 혼합',selected.flatMap(t=>t.ids))
   selected.forEach(byTopic)
  }
  if(types.includes('w')){
-  add('water','정수 공정·수질·설비',waterSet)
-  topicsForField.filter(t=>['시설운영과 점검표','수리학과 상하수도'].includes(t.name)).forEach(byTopic)
+  add('water','정수 공정·수질·설비 혼합',waterPool)
+  topicsForField.filter(t=>['시설운영과 점검표','수리학과 상하수도','펌프·배관·계측','수처리와 수질 분석'].includes(t.name)).forEach(byTopic)
  }
+ if(types.includes('g'))topics.filter(t=>['펌프·배관·계측','냉동 장치와 열교환','기체 성질과 가스 설비'].includes(t.name)).forEach(byTopic)
  if(types.includes('h')||x.id==='east')add('history','한국사',historySet)
  if(types.includes('a'))add('ai','인공지능 이해·활용',aiSet)
  if(x.id==='lh'||x.id==='kosha')add('safety','안전 자료 해석',safetySet)
  for(const type of types){
   const pool=specialPool(type,x,f)
-  if(pool)add('special-'+type,paperNames[type],pool)
+  if(pool&&type!=='w')add('special-'+type,paperNames[type],pool)
  }
  const areas=types.includes('n')?areasFor(x,f):[]
  if(areas.length){
@@ -175,6 +177,8 @@ function companyPage(){
  const variants=companyList.filter(v=>v.name===x.name)
  const options=variants.flatMap(v=>[...v.fields].map(k=>btn('course:'+companyKey(v,k),variants.length>1?v.track:names[k],selectedCompany===companyKey(v,k)?'on':'',`aria-pressed="${selectedCompany===companyKey(v,k)}"`))).join('')
  const links=reviews.map(([name,url])=>link(typeof url==='number'?post(url):url,name)).join(' · ')
+ const refs=x.id==='water'?['w','wp','wp2']:x.id==='kgs'?['g','cool']:x.times?.some(s=>s.parts.m)?(f==='M'?['m','me','sw','sp','design','cut']:['e','ee','ep','elec']):[]
+ const reading=refs.length?'<details class="exam-evidence"><summary>전공 기출과 추가 후기</summary><p class="small">'+refs.map(k=>{const [label,url]=studySources[k];return link(url,label)}).join(' · ')+'</p><p class="small">다른 기관·직급 자료는 출제 주제를 고를 때 참고했습니다. 실제 시험 문항과 다릅니다.</p></details>':''
  function row(r){
   const count=Math.min(8,r.ids.length),n=r.ids.filter(id=>done.has(id)).length
   return `<div class="co-row"><div><b>${r.label}</b><small>풀어 본 문제 ${n} / ${r.ids.length}</small></div><div class="actions">
@@ -185,7 +189,7 @@ function companyPage(){
  return intro('회사별 공부　/　'+names[f]+' · '+x.track,x.name,x.times?'모의시험 · '+planTotal(x)+'문항 · '+planMinutes(x)+'분':'기능인재 기계 대체인력 · 서류와 면접으로 선발하며 필기시험은 없습니다.',btn('companies','← 회사 목록'))+
  `<div class="actions between"><div class="tabs">${options}</div>${btn('coLink','학습 링크 복사','plain')}</div>
  <div class="co-overview"><section class="panel"><h2>이렇게 준비하세요</h2><p>${x.tip}</p>
- ${x.times?`<p class="small">${x.note}</p>${timetable(x)}${examEvidence(x)}`:interviewPractice()}
+ ${x.times?`<p class="small">${x.note}</p>${timetable(x)}${rotationHint(x,f)}${examEvidence(x)}${reading}`:interviewPractice()}
  <div class="actions">${x.times?btn('choose:'+x.id,'실전 모의시험 '+ico('arrow'),'cta'):''}
  ${link(x.url,'채용 공고')}${btn('coBook',ico('book')+' 이 회사 엑셀 자료','plain')}</div>
  ${links?'<p class="small">후기 참고　'+links+'<br>다른 전형·직렬의 경험도 포함합니다. 카페 로그인이 필요할 수 있어요.</p>':''}</section>

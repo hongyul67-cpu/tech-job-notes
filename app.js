@@ -42,7 +42,7 @@ function home(){
  ${step('companies','book','회사별 공부',companies.length+'곳 · 회사부터 골라 단원과 오답 이어 풀기','M')}
  ${step('learn','book','개념 배우기','핵심 공식과 풀이 예시, 출제 근거 보기','F')}
  ${step('practice','pen','단원 연습','8문항 · 한 문제씩 바로 채점하고 해설 보기','M')}
- ${step('exam','time','공기업 실전 모의시험','공기업 24곳 · 기관별 시간표 25종','E')}
+ ${step('exam','time','공기업 실전 모의시험','공기업 24곳 · 25종 · 새 문제 우선 출제','E')}
   ${step('civil','time','공무원 고졸 경채 모의시험','9급 기계·전기·시설 7종 · 40분 또는 60분','F')}</section>
  <section class="panel"><div class="row between"><h2>나의 학습 현황</h2><span class="tag">${n} 전공</span></div>
  <div class="row ringbox"><div class="meter" style="--arc:${s.progress*3.6}deg"><div><b>${s.progress}%</b><span class="small">진도율</span></div></div>
@@ -63,7 +63,7 @@ function study(learn){
  const units=topics.filter(t=>t.field===f).concat(ncsOriginal)
  const controls='<div class="actions">'+btn('home','← 뒤로')+btn('new','추가 단원 8문항 섞어 풀기','cta')+'</div>'
  return intro(names[f]+' 분야',learn?'개념 배우기':'단원 연습',learn?'풀이 예시와 관련 기출을 보고 그림을 눌러 크게 보세요.':'8문항씩 풉니다. 고른 답은 바로 채점되며 바꿀 수 없습니다.',controls)+
- `<aside class="panel small" style="margin-bottom:16px">01~03은 기존 단원, 04~08은 추가 단원입니다. 혼합 연습에서는 덜 풀어 본 문제부터 나옵니다.${f==='F'?' 시설관리 물리와 시설직 수리학·시설운영은 기관별 시험 과목을 먼저 확인하세요.':''}</aside>
+ `<aside class="panel small" style="margin-bottom:16px">단원별로 8문항씩 뽑습니다. 연습에서는 덜 풀어 본 문제부터 나옵니다.${f==='F'?' 시설관리 물리와 시설직 수리학·시설운영은 기관별 시험 과목을 먼저 확인하세요.':''}</aside>
  <div class="grid">${units.map((u,seq)=>{
  const i=topics.indexOf(u)
  const s=stats(u.ids)
@@ -241,7 +241,7 @@ function details(r){
  return `<section class="line">${r.civil&&i%20===0?'<h3 class="gov-sub">'+r.sections[0].subjects[i/20].label+' · '+(i+1)+'~'+(i+20)+'번</h3>':''}<b>${i+1}. ${esc(q.q)}</b>${contextHTML(q)}${figure(q.fig)}<div class="${ok?'good':'bad'}">내 답　${esc(mine??'미응답')}</div><p>정답　${esc(q.o[0])}<br>${esc(q.e)}</p>${btn('one:'+id,'다시 풀기','mini')}</section>`}).join(''))
 }
 function sources(){
- show('문항 출처와 학습 기준',`<p>총 ${Object.keys(bank).length}문항입니다. 2022~2026년 기출과 후기를 참고한 전공 192문항과 기술직 기본 12문항에 학교 NCS 문제은행의 공개 자작 ${ncsIds.length}문항을 연결했습니다. 시험 전용 ${qids('X').length}문항에는 공기업용 134문항과 공무원 고졸 경채에 추가한 자작 152문항이 있습니다. 공기업에는 철도법령·한국석유공사법·발전 상식·공조냉동과 가스·직무 상황 등 91문항을 추가했습니다. 공무원은 한국사 20, 전기기기 12, 기계제도·토목일반·측량·건축계획·건축구조 각 24문항을 추가했습니다. ${link('https://www.kwater.or.kr/web/download/info/WRqna.pdf#page=65','정수 공정 참고 자료')}</p><p>${link(ncsSite,'NCS 문제은행 원본')} · 교재 문항은 원래 도구에서 주간 코드로 열 수 있습니다.</p>
+ show('문항 출처와 학습 기준',`<p>총 ${Object.keys(bank).length}문항입니다. 2021~2026년 기출과 후기를 참고한 전공 ${parts.reduce((a,f)=>a+qids(f).length,0)}문항과 기술직 기본 12문항에 학교 NCS 문제은행의 공개 자작 ${ncsIds.length}문항을 연결했습니다. 시험 전용 ${qids('X').length}문항에는 공기업용 155문항과 공무원 고졸 경채에 추가한 자작 152문항이 있습니다. 공기업 전공에는 학교 기계·전기 자작 문제 399개와 역학·계측·시설운영 연습을 연결했습니다. 각 회사의 전공 기출과 추가 후기에서 출처를 볼 수 있습니다. 공무원은 한국사 20, 전기기기 12, 기계제도·토목일반·측량·건축계획·건축구조 각 24문항을 추가했습니다. ${link('https://www.kwater.or.kr/web/download/info/WRqna.pdf#page=65','정수 공정 참고 자료')}</p><p>${link(ncsSite,'NCS 문제은행 원본')} · 교재 문항은 원래 도구에서 주간 코드로 열 수 있습니다.</p>
  <h3>지방직 고졸 경채</h3><p>2022~2025년은 모두CBT에 정리된 기출 유형을 참고했습니다.</p>
  ${[22,23,24,25].map(y=>`<p>${Object.entries(pastPapers).filter(([k])=>k.endsWith(String(y))).map(([,a])=>paperLink(a)).join(' · ')}</p>`).join('')}
  <p>2026년 10월 31일 지방직 고졸 경채 기계일반·전기이론·전기기기·물리 과목의 일부 유형을 참고했습니다. 시설운영은 점검표를 읽는 직무 응용을 포함합니다.</p>
@@ -277,7 +277,7 @@ function go(action){
  case 'sources':return sources()
  case 'new':return start('practice',pick(topics.filter(u=>u.field===f&&u.papers).flatMap(u=>u.ids),8),names[f]+' · 추가 단원 혼합 연습')
  case 'quick':return start('practice',pick(qids(f),8),names[f]+' · 혼합 연습')
- case 'unit':return start('practice',shuffle(topics[+v].ids),names[f]+' · '+topics[+v].name)
+ case 'unit':return start('practice',pick(topics[+v].ids,8),names[f]+' · '+topics[+v].name)
  case 'ncs':ncsLevel='all';ncsAmount=8;ncsFresh=false;page='ncs';return render()
  case 'ncsLevel':ncsLevel=v;return render(false)
  case 'ncsSize':ncsAmount=Number(v);return render(false)

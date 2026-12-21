@@ -40,15 +40,25 @@ for(const raw of full.ncsLinked.items){
 }
 // 실제 출제 함수로 각 직렬의 모든 시간표와 문항 중복, 미응답 합산을 검사한다.
 const app=file('app.js')
-const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('company-bank.js'),file('exams.js'),file('civil.js'),file('companies.js'),
+const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('company-bank.js'),file('exams.js'),file('major-linked.js'),file('major-extra.js'),file('civil.js'),file('companies.js'),
  app.slice(app.indexOf('const names='),app.indexOf('const parts=')),
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
- 'const p={counts:{}};',
- '({bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
+ 'const p={counts:{},scores:[]};',
+ '({p,poolFor,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
-assert.equal(Object.keys(ex.bank).length,1019)
+assert.equal(Object.keys(ex.bank).length,1635)
+for(const [prefix,n] of Object.entries({M:350,E:233,F:204,X:307,C:541})){
+ const items=Object.values(ex.bank).filter(q=>q.id[0]===prefix)
+ assert.equal(items.length,n,prefix)
+ if(prefix==='C')continue
+ assert.equal(new Set(items.map(q=>ex.contextText(q).replace(/\s/g,''))).size,n,prefix)
+ for(const q of items){
+  assert(ex.topics[q.unit].ids.includes(q.id),q.id)
+  assert(q.q&&q.e&&q.o.length===4&&new Set(q.o).size===4&&q.o.every(Boolean),q.id)
+ }
+}
 for(const [id,q] of Object.entries(ex.bank))if(/^X[RPGO]/.test(id)){
  assert(q.q&&q.e&&q.o.length===4&&new Set(q.o).size===4&&q.o.every(Boolean),id)
 }
@@ -94,6 +104,32 @@ for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fi
   }
  }
 }
+// 연속 3회 동안 전공·직무가 재출제되지 않으며 4회 이후에도 직전 두 회차는 피해야 한다.
+let routes=0
+for(const x of ex.examCatalog)for(const f of x.fields){
+ const key=ex.companyKey(x,f)
+ const pools=x.times.flatMap(s=>Object.entries(s.parts).map(([k,n])=>[ex.poolFor(k,x,f),n])).filter(([pool])=>pool)
+ if(!pools.length)continue
+ const expected=pools.reduce((sum,[pool,n])=>sum+n,0)
+ const eligible=new Set(pools.flatMap(([pool])=>pool))
+ const seen=new Set()
+ const previous=[]
+ for(let i=0;i<6;i++){
+  const ids=ex.examDraw(x,f)
+  const current=ids.filter(id=>eligible.has(id))
+  assert.equal(current.length,expected,key)
+  assert(!current.some(id=>previous.some(s=>s.has(id))),key+' recent repeat '+i)
+  previous.unshift(new Set(current));previous.length=Math.min(previous.length,2)
+  current.forEach(id=>seen.add(id))
+  ex.p.scores.unshift({company:key,sections:[{}],ids})
+  for(const id of ids)(ex.p.counts[id]??={n:0}).n++
+  if(i===2)assert.equal(seen.size,3*expected,key)
+ }
+ routes++
+ console.log(key,expected+' per test, pool '+eligible.size,'no repeats from previous two tests')
+}
+ex.p.scores=[];ex.p.counts={}
+console.log('Verified six consecutive simulated tests for',routes,'major routes.')
 const publicExams={
  cityM:['한국사','기계일반'],busanM:['물리','기계일반','기계제도'],
  cityE:['한국사','전기이론'],eduE:['물리','전기이론','전기기기'],

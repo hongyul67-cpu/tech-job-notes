@@ -111,9 +111,10 @@ const heatCases=examTopic('XPJT','지역난방 직무 자료',`
 열공급 계획에서 가동 가능한 보일러 두 대가 각 12 MW, 축열조 방열이 4 MW다. 수요가 30 MW라면 부족한 열출력은?|2 MW|6 MW|14 MW|18 MW|총 공급 가능량 28 MW와 수요의 차이다.
 `)
 function specialPool(type,x,f){
- if(type==='r')return railSet
+ if(type==='r')return [...railSet,...railMore]
+ if(type==='w')return waterPool
  if(type==='o')return oilSet
- if(type==='k')return hydroSet
- if(type==='g')return coolingSet
- if(type==='j')return [...operations,...(f==='E'?elecCases:mechCases),...(x.id==='heat'?heatCases:[])]
+ if(type==='k')return [...hydroSet,...hydroMore]
+ if(type==='g')return gasPool
+ if(type==='j')return [...operations,...jobSupport,...(f==='E'?elecCases:mechCases),...(x.id==='heat'?heatCases:[])]
 }
