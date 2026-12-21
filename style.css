@@ -188,3 +188,15 @@ html:has(#ncsRoom[open]){overflow:hidden}
  .room-steps{grid-template-columns:1fr 1fr 1.2fr}.room-steps button{font-size:13px;gap:4px;line-height:1.3}.room-steps b{font-size:12px;width:17px;height:17px}
 }
 @media print{.area-study,#ncsRoom[open]{display:none}}
+.room-steps.short{grid-template-columns:repeat(2,minmax(0,1fr))}
+.room-info select{min-width:0;max-width:48%;border:1px solid #bbcfdf;border-radius:8px;background:#f6faff;color:#193c61;font-weight:700;font-size:14px;padding:7px}
+.room-info [hidden],.room-view [hidden]{display:none}
+.room-summary{height:100%;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,3vw,32px);line-height:1.8}
+.room-summary article{max-width:720px;margin:auto;padding:clamp(16px,4vw,40px);border:1px solid var(--line);background:white;border-radius:16px}
+.room-summary h2{margin-top:4px}.room-summary h3{margin-top:28px;color:#105b52}
+.room-summary .formula{margin:20px 0;padding:15px;color:#174982;background:#eef5ff;border-left:4px solid #266bb2;border-radius:6px}
+@media(max-width:760px){
+ .room-info:has(select:not([hidden])){flex-wrap:wrap;gap:4px 8px}
+ .room-info select{flex:1;max-width:100%;font-size:13px}
+ .room-info select:not([hidden])+span{order:3;width:100%;font-size:11px;line-height:1.4}
+}

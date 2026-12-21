@@ -126,6 +126,12 @@ function companyLessons(x,f){
  for(const type of types){
   const pool=specialPool(type,x,f)
   if(pool&&type!=='w')add('special-'+type,paperNames[type],pool)
+  if(pool&&['w','j','g','k'].includes(type)){
+   for(const t of new Set(pool.map(subject))){
+    if(rows.some(r=>r.topic===t)||!Object.hasOwn(majorLessons,t.name))continue
+    add('unit'+topics.indexOf(t),t.name,pool.filter(id=>subject(id)===t),t)
+   }
+  }
  }
  const areas=types.includes('n')?areasFor(x,f):[]
  if(areas.length){
@@ -182,8 +188,7 @@ function companyPage(){
  function row(r){
   const count=Math.min(8,r.ids.length),n=r.ids.filter(id=>done.has(id)).length
   return `<div class="co-row"><div><b>${r.label}</b><small>풀어 본 문제 ${n} / ${r.ids.length}</small></div><div class="actions">
-  ${r.topic?btn('coLearn:'+r.key,'개념','mini',`aria-label="${r.label} 개념"`):''}
-   ${r.key.startsWith('ncs-')?studyButton(r.key.slice(4),selectedCompany):''}
+  ${r.key.startsWith('ncs-')?studyButton(r.key.slice(4),selectedCompany):majorButton(r.topic?.name,selectedCompany)}
   ${btn('coRun:'+r.key,count+'문항 풀기','mini',`aria-label="${r.label} ${count}문항 풀기"`)}</div></div>`
  }
  const group=(t,list)=>list.length?`<section class="panel co-lessons"><h2>${t}</h2>${list.map(row).join('')}</section>`:''
@@ -224,10 +229,6 @@ function companyAction(a,v){
  }
  const r=companyLessons(x,f).find(u=>u.key===v)
  if(!r)return
- if(a==='coLearn'){
-  const u=r.topic
-  return show(u.name,`<p>${u.intro}</p><div class="formula">${u.formula}</div><p>${u.example}</p>${figure(u.fig)}${references(u)}${btn('coRun:'+r.key,'8문항 연습','cta full')}`)
- }
  const pool=r.key==='ncs'&&x.times?examDraw(x,f).filter(id=>id.startsWith('C')):r.ids
  const seen=new Set()
  const ids=pick(pool,pool.length).filter(id=>{

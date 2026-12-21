@@ -48,9 +48,9 @@ const examCode=[subjects,file('ncs-linked.js'),file('ncs-plus.js'),file('ncs.js'
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
- file('progress.js'),file('ncs-study.js'),app.slice(app.indexOf('const pct='),app.indexOf('const shuffle=')),
+ file('progress.js'),file('ncs-study.js'),file('major-study.js'),app.slice(app.indexOf('const pct='),app.indexOf('const shuffle=')),
  'const p={counts:{},scores:[],notes:{}};',
- '({p,studyArea,studyTarget,ncsGroups,examProgress,poolFor,examStem,companyPools,rotationHint,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
+ '({p,majorLibrary,majorTarget,majorLessons,majorChapters,studyArea,studyTarget,ncsGroups,examProgress,poolFor,examStem,companyPools,rotationHint,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
 assert.equal(Object.keys(ex.bank).length,2767)
 for(const [prefix,n] of Object.entries({M:365,E:293,F:354,X:914,C:841})){
@@ -109,7 +109,32 @@ for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fi
  }
 }
 // 실전 시험의 모든 영역을 5회분까지 채울 수 있어야 한다. 보기 순서나 번호가 달라도 같은 발문과 자료는 중복이다.
-let routes=0,draws=0,studyLinks=0
+let routes=0,draws=0,studyLinks=0,majorLinks=0,majorNotes=0
+const lessonsUsed=new Set()
+assert.equal(Object.keys(ex.majorChapters).length,399)
+for(const [i,t] of ex.topics.entries()){
+ const item=ex.majorTarget(i)
+ if(['M','E','F'].includes(t.field))assert(item,t.name)
+ if(!item)continue
+ assert(item.summary.every(Boolean),t.name)
+ assert(item.ids.length&&item.action==='')
+ for(const lesson of item.lessons){
+  assert(lesson.title&&/^https:\/\/hongyul67-cpu\.github\.io\//.test(lesson.url),t.name)
+  lessonsUsed.add(lesson.url)
+ }
+ for(const id of t.ids){
+  ex.p.notes[id]={done:false}
+  const retry=ex.majorTarget(i,'','',id)
+  assert.equal(retry.action,'one:'+id)
+  if(ex.majorChapters[id])assert.equal(retry.lessons[0].key,ex.majorChapters[id],id)
+  delete ex.p.notes[id]
+  majorNotes++
+ }
+}
+assert.equal(lessonsUsed.size,Object.keys(ex.majorLibrary).length)
+assert.equal(ex.majorTarget(0,'kesco-M'),null)
+assert.equal(ex.majorTarget(0,'','','E01'),null)
+console.log('Verified',majorNotes,'major question returns and',lessonsUsed.size,'school lessons.')
 assert.equal(ex.studyArea('legacy'),null)
 for(const a of ex.ncsGroups){
  const area=ex.studyTarget(a.code,'','')
@@ -180,6 +205,17 @@ for(const x of ex.examCatalog)for(const f of x.fields){
  }
  console.log(key,perExam+' items x 10, every 5-paper window unique')
  const last=ex.p.scores[0],before=ex.examProgress(x,f)
+ for(const group of before.subjects)for(const a of group.areas){
+  const code=ex.topics.findIndex(t=>t.name===a.name)
+  const item=ex.majorTarget(code,key,String(a.index))
+  if(!['전공','직무','공조냉동·가스','직무 상황','발전 상식'].includes(group.name)){assert.equal(item,null);continue}
+  assert(item&&item.title===a.name,key+' '+a.name)
+  assert(item.ids.every(id=>eligible.includes(id)&&ex.topics[ex.bank[id].unit].name===a.name))
+  assert.equal(item.action,a.ids.length?'trendReview:'+key+','+a.index:'')
+  assert(a.ids.every(id=>item.ids.includes(id)))
+  assert.equal(ex.majorTarget(code,key,'0'),null)
+  majorLinks++
+ }
  for(const area of ex.ncsGroups){
   const item=ex.studyTarget(area.code,key,'')
   const row=before.subjects.find(s=>s.name==='NCS')?.topics.get(area.name)
@@ -206,6 +242,7 @@ for(const x of ex.examCatalog)for(const f of x.fields){
 assert.equal(routes,44)
 assert.equal(draws,440)
 console.log('Verified 10 NCS study areas and',studyLinks,'company-specific study links with matching retry targets.')
+console.log('Verified',majorLinks,'company major study links with matching retry targets.')
 console.log('Verified rolling progress, subject scores, topic counts, retries and unresolved answers for all 44 routes.')
 // 구버전에서 보기가 다른 동일 문항을 이미 푼 경우도 최근 기록에서 제외한다.
 const oldForm=ex.examCatalog.find(x=>x.id==='komipo')
@@ -290,6 +327,7 @@ for(const x of ex.companyList)for(const f of x.fields){
  assert(lessons.length>0)
  assert.equal(new Set(lessons.map(r=>r.key)).size,lessons.length)
  for(const row of lessons)assert(row.ids.length&&row.ids.every(id=>ex.bank[id]),key)
+ for(const row of lessons.filter(r=>r.topic))assert(ex.majorTarget(ex.topics.indexOf(row.topic),key),key+' '+row.label)
  if(x.times){
   const possible=new Set(lessons.flatMap(r=>r.ids))
   assert(ex.examDraw(x,f).every(id=>possible.has(id)),key)

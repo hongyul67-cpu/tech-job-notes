@@ -13,7 +13,7 @@ for(const k of ['em','power','machine','control','circuit']){
  vm.runInNewContext(s,{PE:{subject:o=>{banks[k]=o.q}},window:{}})
 }
 // 학교 공개 자료의 자작 4지선다만 연계한다. 문항 ID는 처음 연결한 발문에 고정한다.
-const rows=[]
+const rows=[],chapters={}
 function clean(s){
  return s.replace(/<\/?b>/g,'').replace(/실횻값/g,'실효값').replace(/\^\{(-?\d+)\}/g,(_,a)=>[...a].map(c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''))
  .replace(/_\{([^}]+)\}/g,(_,a)=>[...a].map(c=>({'s':'ₛ','m':'ₘ','n':'ₙ','0':'₀','1':'₁','2':'₂'}[c]||c)).join('')).trim()
@@ -33,13 +33,14 @@ for(const [tag,ls] of Object.entries(banks))for(const [i,r] of ls.entries()){
  if(tag==='circuit')unit=[1,2].includes(n)?0:n===8?3:4
  const f=r.u||r.unit?'M':'E'
  const id=f+'L'+tag+(i+1)
+ chapters[id]=tag+(f==='M'?u:n)
  assert(Number.isInteger(unit)&&r.ch.length===4&&r.a>=0&&r.a<4&&r.ex,id)
  const opts=[r.ch[r.a],...r.ch.filter((_,j)=>j!==r.a)].map(clean)
  assert.equal(new Set(opts).size,4,id)
  rows.push([id,unit,clean(r.q),...opts,clean(r.ex)])
 }
 const out='major-linked.js'
-const data='// 학교 공개 자작 문제. sync-majors.mjs로 검증합니다.\nconst linkedMajors=[\n'+rows.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n'
+const data='// 학교 공개 자작 문제. sync-majors.mjs로 검증합니다.\nconst linkedMajors=[\n'+rows.map(r=>JSON.stringify(r)).join(',\n')+'\n]\nconst majorChapters='+JSON.stringify(chapters,null,1)+'\n'
 if(process.argv.includes('--check'))assert.equal(file(out),data)
 else{
  if(fs.existsSync(out)){

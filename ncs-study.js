@@ -30,39 +30,62 @@ function openStudy(value){
  const [code,company,source]=value.split(',')
  const item=studyTarget(code,company,source)
  if(!item)return
- const box=$('#ncsRoom'),title=item.group.name
- const parts={learn:'개념·게임',practice:'문제은행'}
+ openStudyRoom({...item,title:item.group.name},{learn:'개념·게임',practice:'문제은행'},()=>go(item.action))
+}
+function openStudyRoom(item,parts,finish){
+ const box=$('#ncsRoom'),title=item.title,keys=Object.keys(parts)
+ const lessons=item.lessons
  box.innerHTML=`<div class="room-head"><div><div class="room-meta">${item.context}</div><h2 id="roomTitle">${title}</h2></div>
  <button type="button" class="room-close" data-return>합격노트로 ${ico('close')}</button></div>
- <div class="room-steps">${Object.entries(parts).map(([key,name],i)=>`<button type="button" data-step="${key}"><b>${i+1}</b>${name}</button>`).join('')}
- <button type="button" data-finish><b>3</b>${item.label}</button></div>
- <div class="room-info"><span>1·2단계는 각 도구에 따로 기록됩니다. 3단계로 가거나 닫기 전에 연습을 채점하세요.</span><a target="_blank" rel="noopener noreferrer"></a></div>
+ <div class="room-steps ${keys.length===1?'short':''}">${Object.entries(parts).map(([key,name],i)=>`<button type="button" data-step="${key}"><b>${i+1}</b>${name}</button>`).join('')}
+ <button type="button" data-finish><b>${keys.length+1}</b>${item.label}</button></div>
+ <div class="room-info">${lessons?.length?`<select aria-label="학교 수업 단원">${lessons.map((l,i)=>`<option value="${i}">${esc(l.title)}${l.count>0&&item.company?' · 관련 오답 '+l.count+'개':''}</option>`).join('')}</select>`:''}
+ <span></span><a target="_blank" rel="noopener noreferrer"></a></div>
  <div class="room-view"></div>`
  const view=box.querySelector('.room-view'),outside=box.querySelector('a')
+ const info=box.querySelector('.room-info span'),menu=box.querySelector('select')
  function select(step){
   for(const b of box.querySelectorAll('[data-step]'))b.setAttribute('aria-pressed',String(b.dataset.step===step))
-  outside.href=item[step]
-  outside.textContent=parts[step]+' 새 창 ↗'
-  // 영역 간 이동 없이 개념을 다시 보더라도 문제은행의 진행 중인 답안이 남도록 한다.
-  let frame=view.querySelector('[data-page="'+step+'"]')
+  const local=step==='summary',lesson=menu&&lessons[menu.selectedIndex]
+  if(menu)menu.hidden=local
+  outside.hidden=local
+  info.textContent=local?'예제를 확인한 뒤 마지막 단계에서 다시 풀어 보세요.':lessons?
+    (menu.selectedIndex===0?item.hint:'같은 영역의 다른 수업입니다.')+' 학교 수업은 인터넷이 필요하며 기록은 별도입니다.':'1·2단계는 각 도구에 따로 기록됩니다. 3단계로 가거나 닫기 전에 연습을 채점하세요.'
+  if(!local){
+   outside.href=lesson?lesson.url:item[step]
+   outside.textContent=parts[step]+' 새 창 ↗'
+  }
+  // 탭을 오가도 이미 열었던 수업과 문제은행의 풀이 상태를 유지한다.
+  const pageKey=local?step:lesson?.key||step
+  let frame=view.querySelector('[data-page="'+pageKey+'"]')
   if(!frame){
-   frame=document.createElement('iframe')
-   frame.dataset.page=step
-   frame.referrerPolicy='no-referrer'
-   frame.title=title+' '+parts[step]
-   frame.src=item[step]
+   if(local){
+    const [intro,rule,example]=item.summary
+    frame=document.createElement('section')
+    frame.className='room-summary'
+    frame.innerHTML=`<article><div class="kicker">전공 핵심 정리</div><h2>${title}</h2><p>${intro}</p>
+      <div class="formula">${rule}</div><h3>풀이 예제</h3><p>${example}</p>
+      ${item.unit.intro?figure(item.unit.fig)+references(item.unit):''}</article>`
+   }else{
+    frame=document.createElement('iframe')
+    frame.referrerPolicy='no-referrer'
+    frame.title=lesson?lesson.title:title+' '+parts[step]
+    frame.src=outside.href
+   }
+   frame.dataset.page=pageKey
    view.append(frame)
   }
   for(const child of view.children)child.hidden=child!==frame
  }
+ if(menu)menu.onchange=()=>select('learn')
  box.onclick=e=>{
   const b=e.target.closest('button')
-  if(!b)return
+  if(!b||!b.matches('[data-step],[data-finish],[data-return]'))return
   if(b.dataset.step)return select(b.dataset.step)
   box.close()
-  if(b.hasAttribute('data-finish'))go(item.action)
+  if(b.hasAttribute('data-finish'))finish()
  }
  box.onclose=()=>{if(!box.open){box.replaceChildren();box.onclick=null}}
  box.showModal()
- select('learn')
+ select(keys[0])
 }

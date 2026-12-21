@@ -69,7 +69,7 @@ function study(learn){
  const s=stats(u.ids)
  return `<section class="panel ${learn?'lesson':''}"><div><div class="kicker">${u.field==='C'?'공통':names[f]+'　'+String(seq+1).padStart(2,'0')+(u.papers?' · 추가':'')}　·　${s.solved}/${u.ids.length}문항 풀이</div><h2>${u.name}</h2>
  ${learn?`<p>${u.intro}</p><div class="formula">${u.formula}</div><p>${u.example}</p>${references(u)}`:`<p>${u.papers?u.source+' · 관련 유형':u.source}</p><div style="margin:14px 0">${track(s.progress)}</div>`}
- <div class="actions">${btn(u.field==='C'?'ncs':'unit:'+i,(u.field==='C'?'공통 문제은행 열기 ':'8문항 연습 ')+ico('arrow'),'cta')}</div></div>${learn?figure(u.fig):''}</section>`}).join('')}</div>`
+ <div class="actions">${majorButton(u.name)}${btn(u.field==='C'?'ncs':'unit:'+i,(u.field==='C'?'공통 문제은행 열기 ':'8문항 연습 ')+ico('arrow'),'cta')}</div></div>${learn?figure(u.fig):''}</section>`}).join('')}</div>`
 }
 function shownNotes(){
  const target=filter.startsWith('co_')?companyTarget(filter.slice(3)):null
@@ -80,7 +80,7 @@ function card(n){
  const q=bank[n.id],u=subject(n.id)
  return `<article class="panel mistake" data-id="${n.id}"><div class="row between actions"><span class="tag">${n.examSubject?'경채 '+esc(n.examSubject):names[n.id[0]]}${n.examSubject===u.name?'':'　·　'+u.name}　·　${n.id}</span><span class="pill ${n.done?'':'hot'}">${n.done?'복습 완료':'복습 필요'} · ${n.count}회 오답</span></div>
  <h3>${n.no}번. ${esc(q.q)}</h3>${contextHTML(q)}${figure(q.fig)}
- ${u.ncs?studyButton(u.code,'',n.id,'개념·게임과 문제은행'):''}
+ ${u.ncs?studyButton(u.code,'',n.id,'개념·게임과 문제은행'):majorButton(u.name,'','',n.id)}
  <div class="qa"><div class="bad">마지막 오답<b>${esc(n.mine??'미응답')}</b></div><div class="good">정답<b>${esc(q.o[0])}</b></div></div>
  <p><strong>풀이　</strong>${esc(q.e)}</p><div class="formline"><label>틀린 이유<select class="reason" data-edit="reason" aria-label="${n.id} 틀린 이유">${reasons.map(x=>`<option ${x===n.reason?'selected':''}>${x}</option>`).join('')}</select></label>
  <label>다음에 기억할 점<textarea data-edit="memo" aria-label="${n.id} 오답 메모" maxlength="1200" placeholder="헷갈린 개념이나 다시 풀 때 쓸 식을 적어 보세요.">${esc(n.memo)}</textarea></label></div>
@@ -279,7 +279,7 @@ function go(action){
  case 'toTrend':$('#trend')?.focus();return $('#trend')?.scrollIntoView({block:'start'})
  case 'trendReview':if(!p.draft?.plan)return trendReview(v);return go('resume')
  case 'companyMistakes':selectedCompany=v;return companyAction('coNotes')
- case 'coNotes':case 'coBook':case 'coLearn':case 'coRun':case 'coLink':return companyAction(a,v)
+ case 'coNotes':case 'coBook':case 'coRun':case 'coLink':return companyAction(a,v)
  case 'excel':return openWorkbook()
  case 'field':
   if(p.draft?.plan&&p.field!==v)return show('실전 모의시험 진행 중','<p>직렬을 바꾸려면 진행 중인 시험을 먼저 마치거나 중단한 회차를 지워 주세요.</p>'+btn('resume','시험 이어서 풀기','cta full')+btn('discard','중단한 회차 지우기','plain full'))
@@ -294,6 +294,7 @@ function go(action){
  case 'unit':return start('practice',pick(topics[+v].ids,8),names[f]+' · '+topics[+v].name)
  case 'ncs':ncsLevel='all';ncsAmount=8;ncsFresh=false;page='ncs';return render()
  case 'ncsStudy':if(p.draft?.kind==='exam')return go('resume');return openStudy(v)
+ case 'majorStudy':if(p.draft?.kind==='exam')return go('resume');return openMajorStudy(v)
  case 'ncsCheck':return start('common',pick(studyArea(v).group.examIds,8),'공통 · '+studyArea(v).group.name+' 연계 학습')
  case 'ncsLevel':ncsLevel=v;return render(false)
  case 'ncsSize':ncsAmount=Number(v);return render(false)
