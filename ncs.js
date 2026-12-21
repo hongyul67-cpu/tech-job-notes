@@ -1,9 +1,10 @@
 'use strict'
+const stemCache=new Map()
 // 공개 자작 문항의 원래 정답 위치와 선택지 순서를 보존하면서 합격노트의 공통 채점 구조로 변환한다.
 const ncsGroups=Object.entries(ncsLinked.names).map(([code,name])=>{
  const index=topics.length, item={field:'C',name,code,ncs:true,ids:[]}
  topics.push(item)
- for(const raw of ncsLinked.items.filter(q=>q.area===code)){
+ for(const raw of [...ncsLinked.items,...ncsPlus].filter(q=>q.area===code)){
   const {id,q,cond,table,opts,answer,why,levels}=raw
   if(bank[id])throw new Error('문항 번호 중복 '+id)
   const o=[opts[answer],...opts.filter((_,i)=>i!==answer)]
@@ -11,6 +12,8 @@ const ncsGroups=Object.entries(ncsLinked.names).map(([code,name])=>{
   bank[id]={id,unit:index,q,cond,table,o,e:why,levels,originalOrder:opts.map(v=>o.indexOf(v)),fixed}
   item.ids.push(id)
  }
+ // 학습 기록과 원본 연습은 보존한다. 회사 시험은 지문·자료·발문이 같은 문항 중 하나만 쓴다.
+ item.examIds=[...new Map(item.ids.map(id=>[examStem(id),id])).values()]
  return item
 })
 const ncsSite='https://hongyul67-cpu.github.io/ncs-practice/'
@@ -42,6 +45,10 @@ function contextHTML(q){
 function contextText(q){
  return [q.q,q.cond,...(q.table?[q.table.head,...q.table.rows].map(row=>row.join(' / ')):[])].filter(Boolean).join('\n')
 }
+function examStem(id){
+ if(!stemCache.has(id))stemCache.set(id,contextText(bank[id]).normalize('NFC').replace(/\s/g,''))
+ return stemCache.get(id)
+}
 function ncsHome(){
  const ids=qids('C'),s=stats(ids)
  return `<section class="panel ncs-home"><div><div class="kicker">공통 · NCS 문제은행 연계</div>
@@ -64,7 +71,7 @@ function ncsPage(){
  <p class="small">영역별 버튼을 누르면 바로 시작합니다. 남은 문제가 적으면 가능한 수만큼 출제합니다. 기술직 기본은 전체 난이도에서만 나옵니다.</p>
  </div>
  <div class="ncs-list ncs-first">${drawGroup(ncsSelections[0])}${ncsSelections.slice(-3).map(drawGroup).join('')}</div>
- <h2>문제은행 10개 영역</h2><p class="small">기존 학교 문제은행의 분류입니다. 지원하는 기관의 출제 영역을 먼저 확인하세요.</p>
+ <h2>문제은행 10개 영역</h2><p class="small">영역별 연습은 학교 문제은행 ${ncsLinked.items.length}문항과 신규 ${ncsPlus.length}문항을 사용합니다. 회사별 실전에서는 자료와 질문이 같은 문항을 한 번만 세어 ${ncsGroups.reduce((n,g)=>n+g.examIds.length,0)}문항 중 해당 영역에서 뽑습니다.</p>
  <div class="ncs-list">${ncsGroups.map(drawGroup).join('')}</div>
  <section class="panel ncs-other"><h3>학교 NCS 학습 자료</h3><p>개념과 게임은 ①에서, 주간 코드가 필요한 교재 문항은 ②에서 열 수 있습니다. 별도 도구에서 푼 기록은 각각 저장됩니다.</p>
  <div class="actions">${link(ncsLearn,'① 개념과 게임')}${link(ncsSite,'② NCS 문제은행 원본')}${all.open?btn('focus:C','공통 오답 '+all.open+'개 보기','mini'):''}</div></section>`

@@ -54,24 +54,46 @@ function majorIds(x,f){
  return f==='E'&&['sisul','kesco'].includes(x.id)?pool.filter(id=>!['전자와 제어','반도체와 신호 변환'].includes(subject(id).name)):pool
 }
 function poolFor(type,x,f){
+ if(type==='a')return aiSet
+ if(type==='h')return companyHistory
  return type==='m'?majorIds(x,f):specialPool(type,x,f)
+}
+// 나머지 문항을 배분할 때 어느 영역이든 한 문제를 더 받을 수 있으므로 최대치로 검증한다.
+function companyPools(x,f){
+ return x.times.flatMap(s=>Object.entries(s.parts).flatMap(([k,n])=>{
+  if(k!=='n')return [{k,ids:poolFor(k,x,f),limit:n}]
+  const areas=areasFor(x,f),safe=x.id==='lh'?4:0
+  const rows=areas.map((a,i)=>({k,ids:a.examIds,limit:x.quota?.[i]??Math.ceil((n-safe)/areas.length)}))
+  if(safe)rows.push({k,ids:safetySet,limit:safe})
+  return rows
+ }))
+}
+function recentPapers(x,f){
+ const age=new Map()
+ examHistory(x,f).forEach((r,i)=>{
+  for(const id of r.ids){
+   if(!bank[id])continue
+   const key=examStem(id)
+   if(!age.has(key))age.set(key,i)
+  }
+ })
+ return age
 }
 function rotationHint(x,f){
  if(x.civil)return civilRotation(x)
  if(!x.track)return ''
- const pools=x.times.flatMap(s=>Object.keys(s.parts).map(k=>poolFor(k,x,f))).filter(Boolean)
- if(!pools.length)return ''
- const records=examHistory(x,f),seen=new Set(records.flatMap(r=>r.ids))
- const ids=[...new Set(pools.flat())]
- const fresh=ids.filter(id=>!seen.has(id)).length
- return '<p class="small rotation"><b>전공·직무 연습 '+ids.length+'문항</b> · 이 전형에서 아직 나오지 않은 문제 '+fresh+'개<br>같은 회사·직렬의 제출 기록을 기준으로 새 문제부터 뽑고, 다 풀면 오래전에 나온 문제부터 다시 냅니다. 직업기초·한국사·AI는 별도입니다.</p>'
+ const age=recentPapers(x,f),totals={}
+ for(const {k,ids} of companyPools(x,f)){
+  const stat=totals[k]??={fresh:0,total:0}
+  stat.total+=ids.length
+  stat.fresh+=ids.filter(id=>!age.has(examStem(id))).length
+ }
+ const left=Object.entries(totals).map(([k,v])=>paperNames[k]+' '+v.fresh+' / '+v.total+'개')
+ return '<p class="small rotation"><b>같은 전형에서 5회 연속 중복 없이</b><br>미출제 / 전체　'+left.join(' · ')+'<br>제출 후 ‘같은 조건으로 새 시험’을 선택하세요. 영역별로 새 문제부터 뽑고, 소진하면 오래전에 나온 순서로 다시 냅니다.</p>'
 }
 function examDraw(x,f){
  if(x.civil)return drawCivil(x)
- const used=new Set(),age=new Map()
- if(x.track&&!x.civil)examHistory(x,f).forEach((r,i)=>{
-  for(const id of r.ids)if(!age.has(id))age.set(id,i)
- })
+ const used=new Set(),age=x.track?recentPapers(x,f):new Map()
  // 최근 문제일수록 뒤로 보낸다. 같은 순위 안에서는 단원별 출제 기회를 나눈다.
  function take(pool,size,weights){
   const ids=[],rounds=new Map(),rank=new Map()
@@ -81,10 +103,10 @@ function examDraw(x,f){
    rank.set(id,(n+0.5)/(weights.get(u)||1))
    rounds.set(u,n+1)
   }
-  const recency=id=>age.get(id)??Number.MAX_SAFE_INTEGER
+  const recency=id=>age.get(examStem(id))??Number.MAX_SAFE_INTEGER
   ordered.sort((a,b)=>recency(b)-recency(a)||(weights?rank.get(a)-rank.get(b):0))
   for(const id of ordered){
-   const key=contextText(bank[id]).replace(/\s/g,'')
+   const key=examStem(id)
    if(used.has(key))continue
    used.add(key);ids.push(id)
    if(ids.length===size)return ids
@@ -95,10 +117,10 @@ function examDraw(x,f){
   const pool=specialPool(type,x,f)
   if(pool)return shuffle(take(pool,count))
   if(type==='n'){
-   if(x.quota)return areasFor(x,f).flatMap((g,i)=>take(g.ids,x.quota[i]))
+   if(x.quota)return areasFor(x,f).flatMap((g,i)=>take(g.examIds,x.quota[i]))
    const safe=x.id==='lh'?take(safetySet,4):[]
    const groups=shuffle(areasFor(x,f)),n=count-safe.length
-   const ids=groups.flatMap((g,i)=>i<n?take(g.ids,Math.floor(n/groups.length)+(i<n%groups.length?1:0)):[])
+   const ids=groups.flatMap((g,i)=>i<n?take(g.examIds,Math.floor(n/groups.length)+(i<n%groups.length?1:0)):[])
    return shuffle([...ids,...safe])
   }
   if(type==='m'&&x.track){
@@ -107,7 +129,7 @@ function examDraw(x,f){
    units.forEach((r,i)=>weights.set(topics.indexOf(r.topic),i<3?2:1))
    return shuffle(take(majorIds(x,f),count,weights))
   }
-  return take(type==='h'?historySet:type==='a'?aiSet:qids(f),count)
+  return shuffle(take(poolFor(type,x,f)||qids(f),count))
  }
  return x.times.flatMap(s=>Object.entries(s.parts).flatMap(([k,n])=>sample(k,n)))
 }
@@ -117,7 +139,7 @@ function timetable(x){
 }
 function examPage(){
  const f=p.field,list=catalogFor(f)
- return intro('2026년 공고와 응시 후기','공기업별 실전 모의시험','기관 이름을 누르면 회사별 공부로 연결됩니다. 시험 안내에서 문항 수와 시간의 근거를 확인하세요.',btn('home','← 학습 홈'))+
+ return intro('2026년 공고와 응시 후기','공기업별 실전 모의시험','같은 회사·전형·직렬에서 제출하면 직업기초와 전공을 포함해 5회 연속 같은 문항이 나오지 않아요. 기관 이름을 누르면 회사별 공부로 연결됩니다.',btn('home','← 학습 홈'))+
  `<div class="actions between"><div class="tabs">${parts.map(k=>btn('field:'+k,names[k]+' · '+catalogFor(k).length+'개',k===f?'on':'',`aria-pressed="${k===f}"`)).join('')}</div>
  <div class="actions">${btn('civil','공무원 고졸 경채')}${btn('choose:short','수업용 20문항 · 24분')}${btn('custom','직접 설정')}</div></div>
  <div class="exam-list">${list.map(x=>`<article class="panel exam-panel">
@@ -193,7 +215,7 @@ function examResult(){
  const r=p.scores[0]
  return intro('실전 모의시험 결과',r.title,r.civil?'과목당 20문항 · 한 문제 5점 · 평균은 소수 둘째 자리까지 표시합니다.':'전체 문항을 같은 비중으로 계산한 연습 점수입니다.',btn(r.civil?'civil':'exam','다른 시험 보기'))+
  `<div class="grid"><section class="panel"><div class="row between"><h2>${r.civil?'평균 ':''}${r.score}점</h2><b>${r.correct} / ${r.ids.length} 정답 · ${duration(r.sec)}</b></div>${breakdown(r)}</section>
- <section class="panel"><h2>답안과 해설</h2><p class="line">오답과 미응답 ${r.ids.length-r.correct}문제 · 이번에 해결한 오답 ${lastPaper.fixed}개</p>${r.civil?civilRotation(lastPaper.plan):''}
+ <section class="panel"><h2>답안과 해설</h2><p class="line">오답과 미응답 ${r.ids.length-r.correct}문제 · 이번에 해결한 오답 ${lastPaper.fixed}개</p>${rotationHint(lastPaper.plan,p.field)}
  <div class="actions">${btn('details:0','전체 답안 보기','cta')}${lastPaper.company&&r.correct<r.ids.length?btn('companyMistakes:'+lastPaper.company,'이 전형 오답노트') :btn(r.civil&&r.correct<r.ids.length?'govNotes':'notes',r.civil&&r.correct<r.ids.length?'경채 오답노트 열기':'오답노트 열기')}</div>
  <div class="actions line">${btn('samePaper','같은 문항 다시 풀기')}${btn('newPaper','같은 조건으로 새 시험')}${lastPaper.company?btn('course:'+lastPaper.company,'이 회사 공부하기'):''}</div><div id="submitHere"></div></section></div>`
 }

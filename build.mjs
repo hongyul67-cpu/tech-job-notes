@@ -22,13 +22,16 @@ for(const q of Object.values(bank)){
  assert(q.q&&q.e&&q.o.every(Boolean)&&new Set(q.o).size===4,q.id)
  assert(!q.fig||file("art.js").includes(q.fig+':'))
 }
-const full=runInNewContext([subjects,file('ncs-linked.js'),file('ncs.js'),'\n;({bank,topics,ncsLinked,ncsGroups,ncsIds})'].join('\n'))
+const full=runInNewContext([subjects,file('ncs-linked.js'),file('ncs-plus.js'),file('ncs.js'),'\n;({bank,topics,ncsPlus,ncsLinked,ncsGroups,ncsIds})'].join('\n'))
 assert.equal(full.ncsGroups.length,10)
-assert.equal(full.ncsIds.length,full.ncsLinked.items.length)
+assert.equal(full.ncsPlus.length,300)
+assert.equal(full.ncsIds.length,full.ncsLinked.items.length+full.ncsPlus.length)
 assert.equal(new Set(full.ncsIds).size,full.ncsIds.length)
 assert.equal(Object.keys(full.bank).length,204+full.ncsIds.length)
 for(const [id,item] of Object.entries(bank))assert.equal(JSON.stringify(item),JSON.stringify(full.bank[id]),id)
-for(const raw of full.ncsLinked.items){
+for(const raw of [...full.ncsLinked.items,...full.ncsPlus]){
+ assert(raw.q&&raw.why&&raw.opts[raw.answer]&&raw.levels.length,raw.id)
+ if(raw.table)assert(raw.table.rows.every(r=>r.length===raw.table.head.length),raw.id)
  const q=full.bank[raw.id]
  assert.equal(q.o[0],raw.opts[raw.answer],q.id)
  assert.equal(q.e,raw.why)
@@ -40,16 +43,16 @@ for(const raw of full.ncsLinked.items){
 }
 // 실제 출제 함수로 각 직렬의 모든 시간표와 문항 중복, 미응답 합산을 검사한다.
 const app=file('app.js')
-const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('company-bank.js'),file('exams.js'),file('major-linked.js'),file('major-extra.js'),file('civil.js'),file('civil-extra.js'),file('companies.js'),
+const examCode=[subjects,file('ncs-linked.js'),file('ncs-plus.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('company-bank.js'),file('exams.js'),file('major-linked.js'),file('major-extra.js'),file('civil.js'),file('civil-extra.js'),file('company-plus.js'),file('companies.js'),
  app.slice(app.indexOf('const names='),app.indexOf('const parts=')),
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
  'const p={counts:{},scores:[]};',
- '({p,poolFor,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
+ '({p,poolFor,examStem,companyPools,rotationHint,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
-assert.equal(Object.keys(ex.bank).length,2167)
-for(const [prefix,n] of Object.entries({M:350,E:233,F:204,X:839,C:541})){
+assert.equal(Object.keys(ex.bank).length,2767)
+for(const [prefix,n] of Object.entries({M:365,E:293,F:354,X:914,C:841})){
  const items=Object.values(ex.bank).filter(q=>q.id[0]===prefix)
  assert.equal(items.length,n,prefix)
  if(prefix==='C')continue
@@ -91,7 +94,7 @@ for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fi
    const block=ids.slice(pos,pos+n)
    const pool=ex.specialPool(k,x,f)
    if(pool)assert(block.every(id=>pool.includes(id)),x.id)
-   else assert(block.every(id=>k==='n'?id.startsWith('C')||id.startsWith('XS'):k==='m'?id[0]===f:k==='w'?id.startsWith('F')||id.startsWith('XW'):id.startsWith('X'+k.toUpperCase())),x.id)
+   else assert(block.every(id=>k==='n'?id.startsWith('C')||id.startsWith('XS'):ex.poolFor(k,x,f)?.includes(id)),x.id)
    if(k==='n'&&x.quota){
     const counts=Array.from(ex.areasFor(x,f),g=>block.filter(id=>g.ids.includes(id)).length)
     assert.deepEqual(counts,Array.from(x.quota))
@@ -104,32 +107,57 @@ for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fi
   }
  }
 }
-// 연속 3회 동안 전공·직무가 재출제되지 않으며 4회 이후에도 직전 두 회차는 피해야 한다.
-let routes=0
+// 실전 시험의 모든 영역을 5회분까지 채울 수 있어야 한다. 보기 순서나 번호가 달라도 같은 발문과 자료는 중복이다.
+let routes=0,draws=0
+const ncsUnique=full.ncsGroups.flatMap(g=>g.examIds)
+assert.equal(ncsUnique.length,797)
+assert.equal(new Set(ncsUnique.map(ex.examStem)).size,ncsUnique.length)
 for(const x of ex.examCatalog)for(const f of x.fields){
- const key=ex.companyKey(x,f)
- const pools=x.times.flatMap(s=>Object.entries(s.parts).map(([k,n])=>[ex.poolFor(k,x,f),n])).filter(([pool])=>pool)
- if(!pools.length)continue
- const expected=pools.reduce((sum,[pool,n])=>sum+n,0)
- const eligible=new Set(pools.flatMap(([pool])=>pool))
- const seen=new Set()
- const previous=[]
- for(let i=0;i<6;i++){
-  const ids=ex.examDraw(x,f)
-  const current=ids.filter(id=>eligible.has(id))
-  assert.equal(current.length,expected,key)
-  assert(!current.some(id=>previous.some(s=>s.has(id))),key+' recent repeat '+i)
-  previous.unshift(new Set(current));previous.length=Math.min(previous.length,2)
-  current.forEach(id=>seen.add(id))
+ const key=ex.companyKey(x,f),pools=ex.companyPools(x,f)
+ const eligible=pools.flatMap(row=>row.ids)
+ assert.equal(new Set(eligible.map(ex.examStem)).size,eligible.length,key+' overlapping pools')
+ for(const row of pools)assert(row.ids.length>=row.limit*5,key+' insufficient '+row.k)
+ const history=[]
+ const perExam=x.times.reduce((n,s)=>n+Object.values(s.parts).reduce((sum,v)=>sum+v,0),0)
+ const hint=ex.rotationHint(x,f)
+ assert(hint.includes('5회'),key)
+ for(let i=0;i<10;i++){
+  const ids=ex.examDraw(x,f),current=ids.map(ex.examStem)
+  assert.equal(new Set(current).size,perExam,key)
+  const recent=new Set(history.slice(-4).flat())
+  assert(!current.some(stem=>recent.has(stem)),key+' duplicate in window '+(i+1))
+  const blockSizes=pools.map(row=>ids.filter(id=>row.ids.includes(id)).length)
+  assert.equal(blockSizes.reduce((sum,n)=>sum+n,0),perExam,key)
+  pools.forEach(({k,limit},j)=>{
+   const n=blockSizes[j]
+   if(k!=='n'||x.quota||x.id==='lh')assert.equal(n,limit,key+' '+k)
+   else assert(n===limit||n===limit-1,key+' NCS allocation')
+  })
+  let pos=0
+  for(const s of x.times)for(const [type,n] of Object.entries(s.parts)){
+   const group=new Set(pools.filter(row=>row.k===type).flatMap(row=>row.ids))
+   assert(ids.slice(pos,pos+n).every(id=>group.has(id)),key+' order '+type)
+   pos+=n
+  }
+  history.push(current)
   ex.p.scores.unshift({company:key,sections:[{}],ids})
   for(const id of ids)(ex.p.counts[id]??={n:0}).n++
-  if(i===2)assert.equal(seen.size,3*expected,key)
+  if(!i)assert.notEqual(ex.rotationHint(x,f),hint)
+  draws++
  }
+ console.log(key,perExam+' items x 10, every 5-paper window unique')
  routes++
- console.log(key,expected+' per test, pool '+eligible.size,'no repeats from previous two tests')
 }
+assert.equal(routes,44)
+assert.equal(draws,440)
+// 구버전에서 보기가 다른 동일 문항을 이미 푼 경우도 최근 기록에서 제외한다.
+const oldForm=ex.examCatalog.find(x=>x.id==='komipo')
+assert.equal(ex.examStem('C20'),ex.examStem('C77'))
+ex.p.scores=[{company:ex.companyKey(oldForm,'M'),sections:[{}],ids:['C20']}]
+assert(ex.rotationHint(oldForm,'M').includes('NCS 390 / 391개'))
+assert(!ex.examDraw(oldForm,'M').includes('C77'))
 ex.p.scores=[];ex.p.counts={}
-console.log('Verified six consecutive simulated tests for',routes,'major routes.')
+console.log('Verified',draws,'full exams on',routes,'company routes. No repeats in any five consecutive papers.')
 const publicExams={
  cityM:['한국사','기계일반'],busanM:['물리','기계일반','기계제도'],
  cityE:['한국사','전기이론'],eduE:['물리','전기이론','전기기기'],

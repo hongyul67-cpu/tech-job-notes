@@ -120,7 +120,7 @@ function companyLessons(x,f){
   topicsForField.filter(t=>['시설운영과 점검표','수리학과 상하수도','펌프·배관·계측','수처리와 수질 분석'].includes(t.name)).forEach(byTopic)
  }
  if(types.includes('g'))topics.filter(t=>['펌프·배관·계측','냉동 장치와 열교환','기체 성질과 가스 설비'].includes(t.name)).forEach(byTopic)
- if(types.includes('h')||x.id==='east')add('history','한국사',historySet)
+ if(types.includes('h')||x.id==='east')add('history','한국사',companyHistory)
  if(types.includes('a'))add('ai','인공지능 이해·활용',aiSet)
  if(x.id==='lh'||x.id==='kosha')add('safety','안전 자료 해석',safetySet)
  for(const type of types){
@@ -129,8 +129,8 @@ function companyLessons(x,f){
  }
  const areas=types.includes('n')?areasFor(x,f):[]
  if(areas.length){
-  add('ncs','NCS 혼합',areas.flatMap(a=>a.ids))
-  areas.forEach(a=>add('ncs-'+a.code,a.name,a.ids))
+  add('ncs','NCS 혼합',areas.flatMap(a=>a.examIds))
+  areas.forEach(a=>add('ncs-'+a.code,a.name,a.examIds))
  }
  return rows
 }
