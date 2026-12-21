@@ -183,6 +183,7 @@ function companyPage(){
   const count=Math.min(8,r.ids.length),n=r.ids.filter(id=>done.has(id)).length
   return `<div class="co-row"><div><b>${r.label}</b><small>풀어 본 문제 ${n} / ${r.ids.length}</small></div><div class="actions">
   ${r.topic?btn('coLearn:'+r.key,'개념','mini',`aria-label="${r.label} 개념"`):''}
+   ${r.key.startsWith('ncs-')?studyButton(r.key.slice(4),selectedCompany):''}
   ${btn('coRun:'+r.key,count+'문항 풀기','mini',`aria-label="${r.label} ${count}문항 풀기"`)}</div></div>`
  }
  const group=(t,list)=>list.length?`<section class="panel co-lessons"><h2>${t}</h2>${list.map(row).join('')}</section>`:''
@@ -238,7 +239,7 @@ function companyAction(a,v){
 }
 function syncCompanyRoute(){
  const key=location.hash.match(/^#study\/([A-Za-z]+-[MEF])$/)?.[1]
- if(p.draft?.kind==='exam'||pop.open||$('#excel').open||window.CBTExam?.isOpen())return
+ if(p.draft?.kind==='exam'||pop.open||$('#excel').open||$('#ncsRoom').open||window.CBTExam?.isOpen())return
  if(location.hash==='#companies'){companyFilter='all';page='companies';render();return}
  if(companyTarget(key)){
   if(page!=='company'||selectedCompany!==key)enterCompany(key,false)

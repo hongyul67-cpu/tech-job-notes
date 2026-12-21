@@ -62,7 +62,7 @@ function ncsPage(){
   const s=stats(g.ids),eligible=ncsEligible(g),count=Math.min(ncsAmount,eligible.length)
   const extra=g.code==='legacy'?'기존 12문항 · 전체 난이도에서 선택':g.code==='mix'?'기술직 기본 포함 · 전체 난이도 기준':g.code==='table'||g.code==='passage'?'10개 영역에 포함된 문항':('누적 정답률 '+s.accuracy+'　·　복습 '+s.open+'문항')
   return `<article class="panel ncs-group"><div class="row between"><h3>${g.name}</h3><span class="small">${g.ids.length}문항</span></div>
-  <p class="small">${extra}</p>${track(s.progress)}<div class="small">푼 문제 ${s.solved} / ${g.ids.length}</div>
+  <p class="small">${extra}</p>${g.ncs?studyButton(g.code,'','','개념·게임과 문제은행'):''}${track(s.progress)}<div class="small">푼 문제 ${s.solved} / ${g.ids.length}</div>
   <div class="row between"><span class="small">출제 가능 ${eligible.length}개</span>${btn('ncsRun:'+g.code,count?count+'문항 풀기':'해당 문항 없음','mini',(count?'':'disabled ')+'aria-label="'+g.name+' '+(count?count+'문항 풀기':'해당 문항 없음')+'"')}</div></article>`
  }
  return intro('공통 · 국가직무능력표준(NCS)','직업기초능력 문제은행','합격노트에서 푼 문제는 오답노트와 학습 기록에 함께 저장됩니다.',btn('home','← 학습 홈으로'))+
@@ -71,7 +71,7 @@ function ncsPage(){
  <p class="small">영역별 버튼을 누르면 바로 시작합니다. 남은 문제가 적으면 가능한 수만큼 출제합니다. 기술직 기본은 전체 난이도에서만 나옵니다.</p>
  </div>
  <div class="ncs-list ncs-first">${drawGroup(ncsSelections[0])}${ncsSelections.slice(-3).map(drawGroup).join('')}</div>
- <h2>문제은행 10개 영역</h2><p class="small">영역별 연습은 학교 문제은행 ${ncsLinked.items.length}문항과 신규 ${ncsPlus.length}문항을 사용합니다. 회사별 실전에서는 자료와 질문이 같은 문항을 한 번만 세어 ${ncsGroups.reduce((n,g)=>n+g.examIds.length,0)}문항 중 해당 영역에서 뽑습니다.</p>
+ <h2>문제은행 10개 영역</h2><p class="small">영역마다 학교 NCS 마스터에서 개념과 게임을 익히고 문제은행에서 연습할 수 있습니다. 합격노트 연습은 학교 문제은행 ${ncsLinked.items.length}문항과 신규 ${ncsPlus.length}문항을 사용합니다. 회사별 실전에서는 자료와 질문이 같은 문항을 한 번만 세어 ${ncsGroups.reduce((n,g)=>n+g.examIds.length,0)}문항 중 해당 영역에서 뽑습니다.</p>
  <div class="ncs-list">${ncsGroups.map(drawGroup).join('')}</div>
  <section class="panel ncs-other"><h3>학교 NCS 학습 자료</h3><p>개념과 게임은 ①에서, 주간 코드가 필요한 교재 문항은 ②에서 열 수 있습니다. 별도 도구에서 푼 기록은 각각 저장됩니다.</p>
  <div class="actions">${link(ncsLearn,'① 개념과 게임')}${link(ncsSite,'② NCS 문제은행 원본')}${all.open?btn('focus:C','공통 오답 '+all.open+'개 보기','mini'):''}</div></section>`

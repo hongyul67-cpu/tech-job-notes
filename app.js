@@ -80,6 +80,7 @@ function card(n){
  const q=bank[n.id],u=subject(n.id)
  return `<article class="panel mistake" data-id="${n.id}"><div class="row between actions"><span class="tag">${n.examSubject?'경채 '+esc(n.examSubject):names[n.id[0]]}${n.examSubject===u.name?'':'　·　'+u.name}　·　${n.id}</span><span class="pill ${n.done?'':'hot'}">${n.done?'복습 완료':'복습 필요'} · ${n.count}회 오답</span></div>
  <h3>${n.no}번. ${esc(q.q)}</h3>${contextHTML(q)}${figure(q.fig)}
+ ${u.ncs?studyButton(u.code,'',n.id,'개념·게임과 문제은행'):''}
  <div class="qa"><div class="bad">마지막 오답<b>${esc(n.mine??'미응답')}</b></div><div class="good">정답<b>${esc(q.o[0])}</b></div></div>
  <p><strong>풀이　</strong>${esc(q.e)}</p><div class="formline"><label>틀린 이유<select class="reason" data-edit="reason" aria-label="${n.id} 틀린 이유">${reasons.map(x=>`<option ${x===n.reason?'selected':''}>${x}</option>`).join('')}</select></label>
  <label>다음에 기억할 점<textarea data-edit="memo" aria-label="${n.id} 오답 메모" maxlength="1200" placeholder="헷갈린 개념이나 다시 풀 때 쓸 식을 적어 보세요.">${esc(n.memo)}</textarea></label></div>
@@ -292,6 +293,8 @@ function go(action){
  case 'quick':return start('practice',pick(qids(f),8),names[f]+' · 혼합 연습')
  case 'unit':return start('practice',pick(topics[+v].ids,8),names[f]+' · '+topics[+v].name)
  case 'ncs':ncsLevel='all';ncsAmount=8;ncsFresh=false;page='ncs';return render()
+ case 'ncsStudy':if(p.draft?.kind==='exam')return go('resume');return openStudy(v)
+ case 'ncsCheck':return start('common',pick(studyArea(v).group.examIds,8),'공통 · '+studyArea(v).group.name+' 연계 학습')
  case 'ncsLevel':ncsLevel=v;return render(false)
  case 'ncsSize':ncsAmount=Number(v);return render(false)
  case 'ncsFresh':ncsFresh=v==='fresh';return render(false)

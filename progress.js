@@ -72,7 +72,8 @@ function scorePlot(g,report){
 function trendPanel(g,report){
  const review=(item,text,cls='mini')=>btn('trendReview:'+report.key+','+item.index,text,cls,`aria-label="${g.name} ${item===g?'':item.name+' '}${text}"`)
  const areaRow=a=>`<div class="trend-area">
- <div><b>${a.name}</b><div class="small">${a.hit}/${a.n} 정답${a.blank?' · 미응답 '+a.blank:''}${a.n<5?' · 표본 적음':''}</div></div>
+ <div><b>${a.name}</b><div class="small">${a.hit}/${a.n} 정답${a.blank?' · 미응답 '+a.blank:''}${a.n<5?' · 표본 적음':''}</div>
+ ${g.name==='NCS'?studyButton(ncsGroups.find(u=>u.name===a.name)?.code,report.key,'',a.ids.length?'취약 영역 학습':'영역 학습'):''}</div>
  <div class="trend-rate">${a.pct}%${track(a.pct)}</div>
  ${a.ids.length?review(a,'오답 '+a.ids.length+'개'):'<span class="good">모두 정답</span>'}</div>`
  const low=g.areas.filter(a=>a.hit<a.n).slice(0,3),rest=g.areas.filter(a=>!low.includes(a))

@@ -48,9 +48,9 @@ const examCode=[subjects,file('ncs-linked.js'),file('ncs-plus.js'),file('ncs.js'
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
- file('progress.js'),app.slice(app.indexOf('const pct='),app.indexOf('const shuffle=')),
+ file('progress.js'),file('ncs-study.js'),app.slice(app.indexOf('const pct='),app.indexOf('const shuffle=')),
  'const p={counts:{},scores:[],notes:{}};',
- '({p,examProgress,poolFor,examStem,companyPools,rotationHint,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
+ '({p,studyArea,studyTarget,ncsGroups,examProgress,poolFor,examStem,companyPools,rotationHint,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
 assert.equal(Object.keys(ex.bank).length,2767)
 for(const [prefix,n] of Object.entries({M:365,E:293,F:354,X:914,C:841})){
@@ -109,7 +109,18 @@ for(const x of [...ex.examCatalog,{...ex.shortExam,fields:'MEF'},{id:'manual',fi
  }
 }
 // 실전 시험의 모든 영역을 5회분까지 채울 수 있어야 한다. 보기 순서나 번호가 달라도 같은 발문과 자료는 중복이다.
-let routes=0,draws=0
+let routes=0,draws=0,studyLinks=0
+assert.equal(ex.studyArea('legacy'),null)
+for(const a of ex.ncsGroups){
+ const area=ex.studyTarget(a.code,'','')
+ assert.equal(area.learn,'https://hongyul67-cpu.github.io/ncs-master/?area='+a.code)
+ assert.equal(area.practice,'https://hongyul67-cpu.github.io/ncs-practice/?area='+a.code)
+ assert.equal(area.action,'ncsCheck:'+a.code)
+ const id=a.ids[0]
+ ex.p.notes[id]={done:false}
+ assert.equal(ex.studyTarget(a.code,'',id).action,'one:'+id)
+ delete ex.p.notes[id]
+}
 const ncsUnique=full.ncsGroups.flatMap(g=>g.examIds)
 assert.equal(ncsUnique.length,797)
 assert.equal(new Set(ncsUnique.map(ex.examStem)).size,ncsUnique.length)
@@ -169,6 +180,15 @@ for(const x of ex.examCatalog)for(const f of x.fields){
  }
  console.log(key,perExam+' items x 10, every 5-paper window unique')
  const last=ex.p.scores[0],before=ex.examProgress(x,f)
+ for(const area of ex.ncsGroups){
+  const item=ex.studyTarget(area.code,key,'')
+  const row=before.subjects.find(s=>s.name==='NCS')?.topics.get(area.name)
+  if(!row){assert.equal(item,null,key);continue}
+  assert.equal(item.group.name,area.name)
+  assert.equal(item.action,row.ids.length?'trendReview:'+key+','+row.index:'coRun:ncs-'+area.code)
+  assert(row.ids.every(id=>area.ids.includes(id)))
+  studyLinks++
+ }
  ex.p.scores.unshift({...last,replay:true},{...last,sections:undefined},last)
  const id=before.all.ids[0]
  ex.p.notes[id]={done:true}
@@ -185,6 +205,7 @@ for(const x of ex.examCatalog)for(const f of x.fields){
 }
 assert.equal(routes,44)
 assert.equal(draws,440)
+console.log('Verified 10 NCS study areas and',studyLinks,'company-specific study links with matching retry targets.')
 console.log('Verified rolling progress, subject scores, topic counts, retries and unresolved answers for all 44 routes.')
 // 구버전에서 보기가 다른 동일 문항을 이미 푼 경우도 최근 기록에서 제외한다.
 const oldForm=ex.examCatalog.find(x=>x.id==='komipo')
