@@ -57,7 +57,8 @@ function poolFor(type,x,f){
  return type==='m'?majorIds(x,f):specialPool(type,x,f)
 }
 function rotationHint(x,f){
- if(!x.track||x.civil)return ''
+ if(x.civil)return civilRotation(x)
+ if(!x.track)return ''
  const pools=x.times.flatMap(s=>Object.keys(s.parts).map(k=>poolFor(k,x,f))).filter(Boolean)
  if(!pools.length)return ''
  const records=examHistory(x,f),seen=new Set(records.flatMap(r=>r.ids))
@@ -66,6 +67,7 @@ function rotationHint(x,f){
  return '<p class="small rotation"><b>전공·직무 연습 '+ids.length+'문항</b> · 이 전형에서 아직 나오지 않은 문제 '+fresh+'개<br>같은 회사·직렬의 제출 기록을 기준으로 새 문제부터 뽑고, 다 풀면 오래전에 나온 문제부터 다시 냅니다. 직업기초·한국사·AI는 별도입니다.</p>'
 }
 function examDraw(x,f){
+ if(x.civil)return drawCivil(x)
  const used=new Set(),age=new Map()
  if(x.track&&!x.civil)examHistory(x,f).forEach((r,i)=>{
   for(const id of r.ids)if(!age.has(id))age.set(id,i)
@@ -90,7 +92,6 @@ function examDraw(x,f){
   throw Error('문항 부족 '+x.name)
  }
  function sample(type,count){
-  if(x.civil)return take(civilPools[type],count)
   const pool=specialPool(type,x,f)
   if(pool)return shuffle(take(pool,count))
   if(type==='n'){
@@ -192,7 +193,7 @@ function examResult(){
  const r=p.scores[0]
  return intro('실전 모의시험 결과',r.title,r.civil?'과목당 20문항 · 한 문제 5점 · 평균은 소수 둘째 자리까지 표시합니다.':'전체 문항을 같은 비중으로 계산한 연습 점수입니다.',btn(r.civil?'civil':'exam','다른 시험 보기'))+
  `<div class="grid"><section class="panel"><div class="row between"><h2>${r.civil?'평균 ':''}${r.score}점</h2><b>${r.correct} / ${r.ids.length} 정답 · ${duration(r.sec)}</b></div>${breakdown(r)}</section>
- <section class="panel"><h2>답안과 해설</h2><p class="line">오답과 미응답 ${r.ids.length-r.correct}문제 · 이번에 해결한 오답 ${lastPaper.fixed}개</p>
+ <section class="panel"><h2>답안과 해설</h2><p class="line">오답과 미응답 ${r.ids.length-r.correct}문제 · 이번에 해결한 오답 ${lastPaper.fixed}개</p>${r.civil?civilRotation(lastPaper.plan):''}
  <div class="actions">${btn('details:0','전체 답안 보기','cta')}${lastPaper.company&&r.correct<r.ids.length?btn('companyMistakes:'+lastPaper.company,'이 전형 오답노트') :btn(r.civil&&r.correct<r.ids.length?'govNotes':'notes',r.civil&&r.correct<r.ids.length?'경채 오답노트 열기':'오답노트 열기')}</div>
  <div class="actions line">${btn('samePaper','같은 문항 다시 풀기')}${btn('newPaper','같은 조건으로 새 시험')}${lastPaper.company?btn('course:'+lastPaper.company,'이 회사 공부하기'):''}</div><div id="submitHere"></div></section></div>`
 }

@@ -43,7 +43,7 @@ function home(){
  ${step('learn','book','개념 배우기','핵심 공식과 풀이 예시, 출제 근거 보기','F')}
  ${step('practice','pen','단원 연습','8문항 · 한 문제씩 바로 채점하고 해설 보기','M')}
  ${step('exam','time','공기업 실전 모의시험','공기업 24곳 · 25종 · 새 문제 우선 출제','E')}
-  ${step('civil','time','공무원 고졸 경채 모의시험','9급 기계·전기·시설 7종 · 40분 또는 60분','F')}</section>
+  ${step('civil','time','공무원 고졸 경채 모의시험','9급 7종 · 10과목 1,000문항 · 5회분','F')}</section>
  <section class="panel"><div class="row between"><h2>나의 학습 현황</h2><span class="tag">${n} 전공</span></div>
  <div class="row ringbox"><div class="meter" style="--arc:${s.progress*3.6}deg"><div><b>${s.progress}%</b><span class="small">진도율</span></div></div>
  <div class="stat"><span>풀어 본 문제</span><b>${s.solved} / ${qids(f).length}</b><span>누적 정답률</span><b>${s.accuracy}</b><span>복습할 오답</span><b>${s.open}개</b></div></div>
@@ -213,7 +213,7 @@ function run(){
    }
   })
   const sec=live?Math.min(r.sec,plan?planMinutes(plan)*60:minutes*60):r.sec
-  p.scores.unshift({at:now,title:d.title,ids:d.ids,answers:ans,score:r.score,correct:r.correct,sec,company:d.company,civil:plan?.civil,sections:plan?partStats(d,items):undefined})
+  p.scores.unshift({at:now,title:d.title,ids:d.ids,answers:ans,score:r.score,correct:r.correct,sec,company:d.company,civil:plan?.civil,civilId:plan?.civil?plan.id:undefined,sections:plan?partStats(d,items):undefined})
   p.draft=null;save()
   function attach(el){
    if(window.ResultCollector)ResultCollector.attach(el.querySelector('#submitHere'),()=>({score:r.score,correct:r.correct,total:r.total,wrong,durationSec:sec}),{mode:tool+' — '+d.title,extra:[...new Set(d.ids.map(id=>subject(id).name))],className:'plain'})
@@ -241,8 +241,8 @@ function details(r){
  return `<section class="line">${r.civil&&i%20===0?'<h3 class="gov-sub">'+r.sections[0].subjects[i/20].label+' · '+(i+1)+'~'+(i+20)+'번</h3>':''}<b>${i+1}. ${esc(q.q)}</b>${contextHTML(q)}${figure(q.fig)}<div class="${ok?'good':'bad'}">내 답　${esc(mine??'미응답')}</div><p>정답　${esc(q.o[0])}<br>${esc(q.e)}</p>${btn('one:'+id,'다시 풀기','mini')}</section>`}).join(''))
 }
 function sources(){
- show('문항 출처와 학습 기준',`<p>총 ${Object.keys(bank).length}문항입니다. 2021~2026년 기출과 후기를 참고한 전공 ${parts.reduce((a,f)=>a+qids(f).length,0)}문항과 기술직 기본 12문항에 학교 NCS 문제은행의 공개 자작 ${ncsIds.length}문항을 연결했습니다. 시험 전용 ${qids('X').length}문항에는 공기업용 155문항과 공무원 고졸 경채에 추가한 자작 152문항이 있습니다. 공기업 전공에는 학교 기계·전기 자작 문제 399개와 역학·계측·시설운영 연습을 연결했습니다. 각 회사의 전공 기출과 추가 후기에서 출처를 볼 수 있습니다. 공무원은 한국사 20, 전기기기 12, 기계제도·토목일반·측량·건축계획·건축구조 각 24문항을 추가했습니다. ${link('https://www.kwater.or.kr/web/download/info/WRqna.pdf#page=65','정수 공정 참고 자료')}</p><p>${link(ncsSite,'NCS 문제은행 원본')} · 교재 문항은 원래 도구에서 주간 코드로 열 수 있습니다.</p>
- <h3>지방직 고졸 경채</h3><p>2022~2025년은 모두CBT에 정리된 기출 유형을 참고했습니다.</p>
+ show('문항 출처와 학습 기준',`<p>총 ${Object.keys(bank).length}문항입니다. 2021~2026년 기출과 후기를 참고한 전공 ${parts.reduce((a,f)=>a+qids(f).length,0)}문항과 기술직 기본 12문항에 학교 NCS 문제은행의 공개 자작 ${ncsIds.length}문항을 연결했습니다. 시험 전용 ${qids('X').length}문항에는 공기업용 155문항과 공무원 고졸 경채용 684문항이 있습니다. 고졸 경채는 기존 전공·한국사 문항도 함께 사용해 10과목 총 1,000문항으로 구성했습니다. 공기업 전공에는 학교 기계·전기 자작 문제 399개와 역학·계측·시설운영 연습을 연결했습니다. 각 회사의 전공 기출과 추가 후기에서 출처를 볼 수 있습니다. 공무원은 한국사 20, 전기기기 12, 기계제도·토목일반·측량·건축계획·건축구조 각 24문항을 추가했습니다. ${link('https://www.kwater.or.kr/web/download/info/WRqna.pdf#page=65','정수 공정 참고 자료')}</p><p>${link(ncsSite,'NCS 문제은행 원본')} · 교재 문항은 원래 도구에서 주간 코드로 열 수 있습니다.</p>
+ <h3>지방직 고졸 경채</h3><p>2021~2025년 지방직과 2024년 서울시 한국사 기출 유형을 참고했습니다. 과목별 기출 링크는 각 경채 시험 카드에 있습니다.</p>
  ${[22,23,24,25].map(y=>`<p>${Object.entries(pastPapers).filter(([k])=>k.endsWith(String(y))).map(([,a])=>paperLink(a)).join(' · ')}</p>`).join('')}
  <p>2026년 10월 31일 지방직 고졸 경채 기계일반·전기이론·전기기기·물리 과목의 일부 유형을 참고했습니다. 시설운영은 점검표를 읽는 직무 응용을 포함합니다.</p>
  ${link(topics[6].link,'공식 문제')}&emsp;${link(topics[6].link.replace('6025','6026'),'최종정답')}

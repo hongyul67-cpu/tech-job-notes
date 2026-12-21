@@ -40,16 +40,16 @@ for(const raw of full.ncsLinked.items){
 }
 // 실제 출제 함수로 각 직렬의 모든 시간표와 문항 중복, 미응답 합산을 검사한다.
 const app=file('app.js')
-const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('company-bank.js'),file('exams.js'),file('major-linked.js'),file('major-extra.js'),file('civil.js'),file('companies.js'),
+const examCode=[subjects,file('ncs-linked.js'),file('ncs.js'),file('exam-extra.js'),file('civil-bank.js'),file('company-bank.js'),file('exams.js'),file('major-linked.js'),file('major-extra.js'),file('civil.js'),file('civil-extra.js'),file('companies.js'),
  app.slice(app.indexOf('const names='),app.indexOf('const parts=')),
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
  'const p={counts:{},scores:[]};',
- '({p,poolFor,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
+ '({p,poolFor,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
-assert.equal(Object.keys(ex.bank).length,1635)
-for(const [prefix,n] of Object.entries({M:350,E:233,F:204,X:307,C:541})){
+assert.equal(Object.keys(ex.bank).length,2167)
+for(const [prefix,n] of Object.entries({M:350,E:233,F:204,X:839,C:541})){
  const items=Object.values(ex.bank).filter(q=>q.id[0]===prefix)
  assert.equal(items.length,n,prefix)
  if(prefix==='C')continue
@@ -136,8 +136,14 @@ const publicExams={
  eduF:['한국사','물리'],cityT:['물리','토목일반','측량'],cityB:['물리','건축계획','건축구조']
 }
 assert.equal(ex.civilCatalog.length,7)
+const govIds=Object.values(ex.civilPools).flat()
+assert.equal(new Set(govIds).size,1000)
+assert.equal(new Set(govIds.map(id=>ex.contextText(ex.bank[id]).replace(/\s/g,''))).size,1000)
+assert.equal(govIds.filter(id=>id.startsWith('XZ')).length,532)
 for(const [name,pool] of Object.entries(ex.civilPools)){
- assert(new Set(pool).size>=20,name)
+ assert.equal(new Set(pool).size,100,name)
+ assert.equal(pool.length,100,name)
+ assert(ex.civilReferences[name].length)
  for(const id of pool){
   const q=ex.bank[id]
   assert(q&&q.q&&q.e&&q.o.length===4&&new Set(q.o).size===4&&q.o.every(Boolean),id)
@@ -145,11 +151,20 @@ for(const [name,pool] of Object.entries(ex.civilPools)){
 }
 for(const x of ex.civilCatalog){
  const expected=publicExams[x.id]
+ const papers=[]
+ assert(ex.civilRotation(x).includes('5회'))
  assert.equal(x.times.length,1)
  assert.equal(ex.planMinutes(x),expected.length*20)
  for(let j=0;j<10;j++){
   const ids=ex.examDraw(x,x.fields)
   assert.equal(ids.length,expected.length*20)
+  const recent=new Set(papers.slice(-4).flat())
+  assert(!ids.some(id=>recent.has(id)),x.id+' duplicate at '+j)
+  papers.push(ids)
+  // 첫 회차를 이전 버전 형식으로 남겨 기존 기록도 반영되는지 확인한다.
+  ex.p.scores.unshift({civil:true,civilId:j?x.id:undefined,title:x.name+' · 2026 고졸 경채',ids})
+  if(j<4)assert(ex.civilRotation(x).includes((4-j)+'회'))
+  if(j===4)assert(ex.civilRotation(x).includes('오래전에 본 문제부터 복습'))
   assert.equal(new Set(ids.map(id=>ex.bank[id].q)).size,ids.length)
   ids.forEach((id,i)=>{
    const k=Object.keys(x.times[0].parts)[Math.floor(i/20)]
@@ -162,7 +177,18 @@ for(const x of ex.civilCatalog){
   assert(stats.every((g,i)=>g.label===expected[i]&&g.hit===12&&g.blank===8))
   assert(ex.civilOutcome(stats).ok)
  }
+ assert.equal(new Set(papers.slice(0,5).flat()).size,expected.length*100)
+ console.log(x.id,'10 papers, no duplicates within any five consecutive papers')
 }
+ex.p.scores=[]
+// 서로 다른 전형을 순서대로 한 번씩 풀어도 공통 과목을 가능한 한 분산한다.
+for(const x of ex.civilCatalog){
+ const ids=ex.examDraw(x,x.fields)
+ const prior=new Set(ex.p.scores.flatMap(r=>r.ids))
+ assert(!ids.some(id=>prior.has(id)),x.id+' shared subject')
+ ex.p.scores.unshift({civil:true,civilId:x.id,ids})
+}
+ex.p.scores=[]
 const checkMarks=(...hits)=>ex.civilOutcome(hits.map((hit,i)=>({label:'과목'+i,hit})))
 assert(checkMarks(8,16).ok&&checkMarks(8,8,20).ok)
 assert(!checkMarks(7,20).ok&&!checkMarks(7,20).low)
