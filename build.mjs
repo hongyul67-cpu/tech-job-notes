@@ -48,8 +48,9 @@ const examCode=[subjects,file('ncs-linked.js'),file('ncs-plus.js'),file('ncs.js'
  app.slice(app.indexOf('const shuffle='),app.indexOf('const empty=')),
  app.slice(app.indexOf('const qids='),app.indexOf('function stats')),
  app.slice(app.indexOf('function pick('),app.indexOf('function start(')),
- 'const p={counts:{},scores:[]};',
- '({p,poolFor,examStem,companyPools,rotationHint,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
+ file('progress.js'),app.slice(app.indexOf('const pct='),app.indexOf('const shuffle=')),
+ 'const p={counts:{},scores:[],notes:{}};',
+ '({p,examProgress,poolFor,examStem,companyPools,rotationHint,bank,topics,examCatalog,specialPool,areasFor,shortExam,examDraw,planMinutes,partStats,contextText,civilCatalog,civilLabel,civilPools,civilOutcome,civilRotation,civilReferences,companies,companyList,companyLessons,companyKey,companyTarget,sheetCompany})'].join('\n')
 const ex=runInNewContext(examCode)
 assert.equal(Object.keys(ex.bank).length,2767)
 for(const [prefix,n] of Object.entries({M:365,E:293,F:354,X:914,C:841})){
@@ -140,16 +141,51 @@ for(const x of ex.examCatalog)for(const f of x.fields){
    pos+=n
   }
   history.push(current)
-  ex.p.scores.unshift({company:key,sections:[{}],ids})
+  const marks=ids.map((id,j)=>j%10<=i?0:j%2?1:null)
+  const answers=ids.map((id,j)=>marks[j]==null?null:ex.bank[id].o[marks[j]])
+  const sections=ex.partStats({plan:x,elapsed:[1,1],answers:marks},ids.map(()=>({a:0})))
+  ex.p.scores.unshift({company:key,sections,ids,answers})
+  const report=ex.examProgress(x,f)
+  assert.equal(report.total,i+1)
+  assert.equal(report.first,Math.max(1,i-3))
+  assert.equal(report.all.n,Math.min(i+1,5)*perExam)
+  assert.equal(report.all.ids.length,report.all.n-report.all.hit)
+  const expected=new Set(ex.p.scores.slice(0,5).filter(r=>r.company===key).flatMap(r=>r.ids.filter((id,j)=>ex.bank[id].o[0]!==r.answers[j])))
+  assert.deepEqual(new Set(report.all.ids),expected)
+  assert.equal(report.subjects.reduce((n,g)=>n+g.n,0),report.all.n)
+  for(const g of report.subjects){
+   const results=report.papers.map(r=>r.sections.flatMap(s=>s.subjects).find(s=>s.label===g.name))
+   assert.equal(g.hit,results.reduce((v,s)=>v+s.hit,0))
+   assert.equal(g.blank,results.reduce((v,s)=>v+s.blank,0))
+   assert.equal(g.n,g.areas.reduce((v,s)=>v+s.n,0))
+   assert.deepEqual(new Set(g.ids),new Set(g.areas.flatMap(a=>a.ids)))
+   assert.deepEqual(Array.from(g.scores),Array.from(results,s=>Math.round(s.hit*100/s.n)))
+   assert(g.ids.every(id=>expected.has(id)))
+   assert(g.areas.every((a,j)=>!j||a.n<5&&g.areas[j-1].n>=5||g.areas[j-1].pct<=a.pct))
+  }
   for(const id of ids)(ex.p.counts[id]??={n:0}).n++
   if(!i)assert.notEqual(ex.rotationHint(x,f),hint)
   draws++
  }
  console.log(key,perExam+' items x 10, every 5-paper window unique')
+ const last=ex.p.scores[0],before=ex.examProgress(x,f)
+ ex.p.scores.unshift({...last,replay:true},{...last,sections:undefined},last)
+ const id=before.all.ids[0]
+ ex.p.notes[id]={done:true}
+ const after=ex.examProgress(x,f)
+ assert.equal(after.total,10)
+ ex.p.scores.unshift({...last,title:x.name+' · '+({M:'기계',E:'전기',F:'시설'})[f]+' · 2026 '+x.track+' · 모의시험',company:undefined,replay:false})
+ assert.equal(ex.examProgress(x,f).total,11)
+ ex.p.scores.shift()
+ assert.deepEqual(after.all.ids,before.all.ids)
+ assert.equal(after.all.left.length,before.all.ids.length-1)
+ delete ex.p.notes[id]
+ ex.p.scores.splice(0,3)
  routes++
 }
 assert.equal(routes,44)
 assert.equal(draws,440)
+console.log('Verified rolling progress, subject scores, topic counts, retries and unresolved answers for all 44 routes.')
 // 구버전에서 보기가 다른 동일 문항을 이미 푼 경우도 최근 기록에서 제외한다.
 const oldForm=ex.examCatalog.find(x=>x.id==='komipo')
 assert.equal(ex.examStem('C20'),ex.examStem('C77'))

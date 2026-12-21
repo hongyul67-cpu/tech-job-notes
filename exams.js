@@ -190,7 +190,7 @@ function previewExam(id){
 function startPaper(x,ids){
  const f=p.field
  const title=x.name+' · '+(x.civil?'2026 고졸 경채':names[f])+(!x.civil&&x.track?' · '+(x.track.startsWith('2027')?'':'2026 ')+x.track:'')+' · '+planTotal(x)+'문항 '+planMinutes(x)+'분'
- start('exam',ids||examDraw(x,f),title,x)
+ start('exam',ids||examDraw(x,f),title,x,null,!!ids)
 }
 function betweenSlots(d){
  const s=d.plan.times[d.stage]
@@ -217,5 +217,6 @@ function examResult(){
  `<div class="grid"><section class="panel"><div class="row between"><h2>${r.civil?'평균 ':''}${r.score}점</h2><b>${r.correct} / ${r.ids.length} 정답 · ${duration(r.sec)}</b></div>${breakdown(r)}</section>
  <section class="panel"><h2>답안과 해설</h2><p class="line">오답과 미응답 ${r.ids.length-r.correct}문제 · 이번에 해결한 오답 ${lastPaper.fixed}개</p>${rotationHint(lastPaper.plan,p.field)}
  <div class="actions">${btn('details:0','전체 답안 보기','cta')}${lastPaper.company&&r.correct<r.ids.length?btn('companyMistakes:'+lastPaper.company,'이 전형 오답노트') :btn(r.civil&&r.correct<r.ids.length?'govNotes':'notes',r.civil&&r.correct<r.ids.length?'경채 오답노트 열기':'오답노트 열기')}</div>
- <div class="actions line">${btn('samePaper','같은 문항 다시 풀기')}${btn('newPaper','같은 조건으로 새 시험')}${lastPaper.company?btn('course:'+lastPaper.company,'이 회사 공부하기'):''}</div><div id="submitHere"></div></section></div>`
+ <div class="actions line">${btn('samePaper','같은 문항 다시 풀기')}${btn('newPaper','같은 조건으로 새 시험')}${lastPaper.company?btn('course:'+lastPaper.company,'이 회사 공부하기')+btn('toTrend','최근 5회 분석과 오답 복습','mini'):''}</div><div id="submitHere"></div></section></div>
+ ${lastPaper.company?progressPanel(lastPaper.plan,companyTarget(lastPaper.company).f):''}`
 }

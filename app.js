@@ -131,12 +131,12 @@ function switchTo(i){db.active=i;p=db.profiles[i];filter='all';status='open';pag
 function pick(ids,n){
  return shuffle(ids).sort((a,b)=>(p.counts[a]?.n||0)-(p.counts[b]?.n||0)).slice(0,n)
 }
-function start(kind,ids,title,plan,company){
+function start(kind,ids,title,plan,company,replay=false){
  if(p.draft)return show('이어 풀던 문제가 있어요',`<p>${p.draft.title} 회차를 먼저 마무리하거나 지운 뒤 새로 시작하세요.</p>${btn('resume','이어서 풀기','cta full')}${btn('discard','중단한 회차 지우기','plain full')}`)
  const now=Date.now()
  p.draft={ids,kind,title,startAt:now,endAt:kind==='exam'?now+(plan?.times[0].minutes||24)*60000:0,i:0,answers:ids.map(()=>null),order:ids.map(id=>optionOrder(bank[id]))}
  if(company)p.draft.company=company
- if(plan&&getCompany(plan.id))p.draft.company=companyKey(plan,p.field)
+ if(plan&&getCompany(plan.id))Object.assign(p.draft,{company:companyKey(plan,p.field),replay})
  if(plan)Object.assign(p.draft,{plan,field:p.field,stage:0,elapsed:[]})
  save();run()
 }
@@ -188,7 +188,14 @@ function run(){
   }else Object.assign(d,st)
   save()
  },
- onExit(){if(closed)return;closed=true;clearTimeout(alarm);root.inert=false;if(p.draft===d){p.draft=null;save()}render()},
+ onExit(){
+  if(closed)return
+  closed=true;clearTimeout(alarm);root.inert=false
+  if(p.draft===d){p.draft=null;save()}
+  if(d.kind==='progress'&&page!=='notes')return enterCompany(d.company)
+  if(!plan&&page==='result'&&lastPaper?.company)return enterCompany(lastPaper.company)
+  render()
+ },
  onRetry(){start(d.kind,shuffle(d.ids),d.title,null,d.company)},retryText:'같은 문항 다시 풀기',
  onFinish(r){
   if(plan)return finish()
@@ -213,7 +220,7 @@ function run(){
    }
   })
   const sec=live?Math.min(r.sec,plan?planMinutes(plan)*60:minutes*60):r.sec
-  p.scores.unshift({at:now,title:d.title,ids:d.ids,answers:ans,score:r.score,correct:r.correct,sec,company:d.company,civil:plan?.civil,civilId:plan?.civil?plan.id:undefined,sections:plan?partStats(d,items):undefined})
+  p.scores.unshift({at:now,title:d.title,ids:d.ids,answers:ans,score:r.score,correct:r.correct,sec,company:d.company,replay:d.replay,civil:plan?.civil,civilId:plan?.civil?plan.id:undefined,sections:plan?partStats(d,items):undefined})
   p.draft=null;save()
   function attach(el){
    if(window.ResultCollector)ResultCollector.attach(el.querySelector('#submitHere'),()=>({score:r.score,correct:r.correct,total:r.total,wrong,durationSec:sec}),{mode:tool+' — '+d.title,extra:[...new Set(d.ids.map(id=>subject(id).name))],className:'plain'})
@@ -221,9 +228,13 @@ function run(){
   if(plan){
    lastPaper={plan,ids:d.ids,fixed,company:d.company};page='result';render();attach(root);return
   }
-  return {html:`<div class="resultTip"><div><b>${wrong.length?'오답노트에 '+wrong.length+'문제를 기록했어요.':'모두 맞혔어요!'}</b><br>이번에 해결한 오답 ${fixed}개 · 문항당 ${Math.round(sec/r.total)}초</div><button class="cta" id="toNotes">오답노트 열기 →</button></div><div id="submitHere"></div>`,
+  return {html:`<div class="resultTip"><div><b>${wrong.length?'오답노트에 '+wrong.length+'문제를 기록했어요.':'모두 맞혔어요!'}</b><br>이번에 해결한 오답 ${fixed}개 · 문항당 ${Math.round(sec/r.total)}초</div><button class="cta" id="toNotes">${d.kind==='progress'?'모의시험 분석으로 →':'오답노트 열기 →'}</button></div><div id="submitHere"></div>`,
    after(el){
-    el.querySelector('#toNotes').onclick=()=>{page='notes';status=missed.length?'open':fixed?'done':'open';filter=d.company?'co_'+d.company:'all';CBTExam.close()}
+    el.querySelector('#toNotes').onclick=()=>{
+     if(d.kind==='progress')page='company'
+     else{page='notes';status=missed.length?'open':fixed?'done':'open';filter=d.company?'co_'+d.company:'all'}
+     CBTExam.close()
+    }
     attach(el)
    }}
  }
@@ -264,6 +275,8 @@ function go(action){
   return enterCompany(companyKey(x,x.fields.includes(preferred)?preferred:x.fields[0]))
  }
  case 'course':return enterCompany(v)
+ case 'toTrend':$('#trend')?.focus();return $('#trend')?.scrollIntoView({block:'start'})
+ case 'trendReview':if(!p.draft?.plan)return trendReview(v);return go('resume')
  case 'companyMistakes':selectedCompany=v;return companyAction('coNotes')
  case 'coNotes':case 'coBook':case 'coLearn':case 'coRun':case 'coLink':return companyAction(a,v)
  case 'excel':return openWorkbook()

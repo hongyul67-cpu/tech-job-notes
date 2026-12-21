@@ -153,7 +153,7 @@ function companyRecords(x,f){
 function studyIndex(){
  const shown=companies.filter(x=>companyFilter==='all'||x.fields.includes(companyFilter))
  const group=(title,list)=>list.length?`<section class="co-section"><h2>${title} <small>${list.length}곳</small></h2><div class="co-list">${list.map(x=>btn('company:'+x.id,`<span><b>${x.name}</b><small>${[...x.fields].map(f=>names[f]).join(' · ')}${x.id==='swr'?'　7월 / 11월':''}</small></span>${ico('right')}`,'co-button')).join('')}</div></section>`:''
- return intro('지원 기관 선택','회사별 공부','회사를 누르면 관련 단원, 직업기초능력과 내 오답이 한곳에 모입니다.',btn('home','← 학습 홈'))+
+ return intro('지원 기관 선택','회사별 공부','회사를 선택하면 최근 5회 모의시험의 과목별 점수와 취약 영역을 확인하고 오답만 다시 풀 수 있어요.',btn('home','← 학습 홈'))+
  '<div class="tabs">'+Object.entries({all:'전체',...Object.fromEntries(parts.map(f=>[f,names[f]]))}).map(([k,v])=>btn('companyFilter:'+k,v,companyFilter===k?'on':'',`aria-pressed="${companyFilter===k}"`)).join('')+'</div>'+
  group('실전 모의시험과 단원 연습',shown.filter(x=>x.times))+
  group('서류·면접 전형',shown.filter(x=>!x.times))+
@@ -188,9 +188,10 @@ function companyPage(){
  const group=(t,list)=>list.length?`<section class="panel co-lessons"><h2>${t}</h2>${list.map(row).join('')}</section>`:''
  return intro('회사별 공부　/　'+names[f]+' · '+x.track,x.name,x.times?'모의시험 · '+planTotal(x)+'문항 · '+planMinutes(x)+'분':'기능인재 기계 대체인력 · 서류와 면접으로 선발하며 필기시험은 없습니다.',btn('companies','← 회사 목록'))+
  `<div class="actions between"><div class="tabs">${options}</div>${btn('coLink','학습 링크 복사','plain')}</div>
+ ${x.times?progressPanel(x,f):''}
  <div class="co-overview"><section class="panel"><h2>이렇게 준비하세요</h2><p>${x.tip}</p>
  ${x.times?`<p class="small">${x.note}</p>${timetable(x)}${rotationHint(x,f)}${examEvidence(x)}${reading}`:interviewPractice()}
- <div class="actions">${x.times?btn('choose:'+x.id,'실전 모의시험 '+ico('arrow'),'cta'):''}
+ <div class="actions">${x.times&&!progressHistory(x,f).length?btn('choose:'+x.id,'실전 모의시험 '+ico('arrow'),'cta'):''}
  ${link(x.url,'채용 공고')}${btn('coBook',ico('book')+' 이 회사 엑셀 자료','plain')}</div>
  ${links?'<p class="small">후기 참고　'+links+'<br>다른 전형·직렬의 경험도 포함합니다. 카페 로그인이 필요할 수 있어요.</p>':''}</section>
  <section class="panel"><h2>이 전형의 학습 기록</h2>
